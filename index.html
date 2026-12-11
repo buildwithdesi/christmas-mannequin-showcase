@@ -39,11 +39,51 @@
   body.detail-open #thumbRow,
   body.detail-open #clearAll,
   body.detail-open #hint { opacity:0; pointer-events:none; }
+  /* Durag Studio mode: the scene chrome (selector, outfit thumbs, CLEAR
+     ALL, hint) steps aside for the studio header + the durag row. In
+     durag detail view the studio chrome steps aside too. */
+  body.studio-open #selector,
+  body.studio-open #thumbRow,
+  body.studio-open #clearAll,
+  body.studio-open #hint { opacity:0; pointer-events:none; }
+  body.detail-open #duragRow,
+  body.detail-open #studioHead,
+  body.detail-open #exitStudio { opacity:0; pointer-events:none; }
+  body.durag-detail #addBagBtn { display:none; }
+  #studioHead { position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:24;
+                padding:8px 18px 7px; text-align:center; border-radius:12px;
+                opacity:0; pointer-events:none; transition:opacity .45s ease; }
+  body.studio-open #studioHead { opacity:1; }
+  body.detail-open #studioHead { opacity:0; }
+  #studioHead .sh-title { font-size:15px; letter-spacing:.3em; text-shadow:0 1px 8px rgba(0,0,0,.6); }
+  #studioHead .sh-sub { margin-top:3px; font-family:Helvetica,Arial,sans-serif; font-size:9.5px;
+                        letter-spacing:.22em; color:var(--ink-dim); text-transform:uppercase; }
+  #duragRow { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); z-index:12;
+              display:flex; gap:10px; padding:9px 12px; align-items:flex-start; border-radius:12px;
+              opacity:0; pointer-events:none; transition:opacity .45s ease; }
+  body.studio-open #duragRow { opacity:1; pointer-events:auto; }
+  body.detail-open #duragRow { opacity:0; pointer-events:none; }
+  #duragRow .dthumb { width:64px; background:none; border:none; cursor:pointer; padding:0; color:var(--ink-dim);
+                      font-family:Helvetica,Arial,sans-serif; }
+  #duragRow .dthumb .im { display:block; width:64px; height:64px; border-radius:10px; background-size:cover; background-position:center;
+                          border:1px solid rgba(232,200,119,.35); box-shadow:inset 0 1px 0 rgba(255,238,205,.15), 0 8px 22px rgba(0,0,0,.4);
+                          transition:all .25s ease; }
+  #duragRow .dthumb:hover .im, #duragRow .dthumb.active .im { border-color:var(--gold); transform:translateY(-3px); }
+  #duragRow .dthumb .cap { display:block; margin-top:4px; font-size:8.5px; letter-spacing:.1em; text-transform:uppercase;
+                           line-height:1.3; text-align:center; white-space:normal; overflow-wrap:break-word; }
+  #duragRow .dthumb.active .cap { color:var(--gold); }
+  #exitStudio { position:fixed; right:16px; bottom:14px; z-index:12; padding:8px 13px; cursor:pointer; border-radius:12px;
+                font-family:Helvetica,Arial,sans-serif; font-size:10px; letter-spacing:.26em; text-transform:uppercase;
+                color:var(--ink); opacity:0; pointer-events:none; transition:color .25s ease, opacity .45s ease; }
+  body.studio-open #exitStudio { opacity:1; pointer-events:auto; }
+  body.detail-open #exitStudio { opacity:0; pointer-events:none; }
+  #exitStudio:hover { color:var(--gold); }
   #wordmark { position:fixed; top:16px; left:16px; z-index:26; pointer-events:none; padding:9px 14px 8px; border-radius:12px; }
   #wordmark h1 { font-weight:400; letter-spacing:.26em; font-size:20px; text-shadow:0 1px 10px rgba(0,0,0,.6); }
   #wordmark p { margin-top:4px; font-size:9.5px; letter-spacing:.26em; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; }
   #controls { position:fixed; top:16px; right:16px; z-index:10; display:flex; gap:16px; align-items:baseline;
-              font-family:Helvetica,Arial,sans-serif; padding:8px 13px; border-radius:12px; }
+              font-family:Helvetica,Arial,sans-serif; padding:8px 13px; border-radius:12px;
+              transition:opacity .45s ease; }
   .tbtn { background:none; border:none; color:var(--ink); font:inherit; font-size:11px; letter-spacing:.22em;
           cursor:pointer; text-transform:uppercase; text-shadow:0 1px 8px rgba(0,0,0,.65); padding:2px 0; }
   .tbtn:hover { color:var(--gold); }
@@ -152,15 +192,25 @@
                 max-height:36vh; overflow-y:auto; padding:12px 16px 10px; }
     #selector .group-label { margin:8px 0 5px; }
     #detail { width:min(430px, 94vw); padding:104px 64px 30px 22px; }
+    /* Phone detail: the centered top control bar would ghost through the
+       feathered panel — detail has its own Return + arrows, so hide it. */
+    body.detail-open #controls { opacity:0; pointer-events:none; }
     #fitName { display:none; }
     /* Phone: the selector sheet below already lists every item with
        tap-to-zoom; the floating thumbnail row only crammed the scene. */
     #thumbRow { display:none; }
     #clearAll { display:none; }
+    /* Phone studio: header drops below the stacked top bars, the durag
+       row becomes a bottom sheet of its own (selector sheet is hidden
+       in studio mode), exit sits above it. */
+    #studioHead { top:132px; left:12px; right:12px; transform:none; }
+    #duragRow { left:12px; right:12px; transform:none; bottom:12px; overflow-x:auto; justify-content:flex-start; }
+    #duragRow .dthumb { flex:none; }
+    #exitStudio { bottom:auto; top:196px; right:12px; }
     #studio { right:12px; bottom:12px; width:min(280px, calc(100vw - 24px)); }
   }
 </style>
-  <script type="module" crossorigin src="./assets/index-DQ2nEabb.js"></script>
+  <script type="module" crossorigin src="./assets/index-CMlrSbjP.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -213,6 +263,13 @@
 <nav id="thumbRow" class="glass"></nav>
 <button id="clearAll" class="glass">Clear all</button>
 
+<div id="studioHead" class="glass">
+  <div class="sh-title">DURAG STUDIO</div>
+  <div class="sh-sub">Shown on the Three Kings fit · Digital Alchemy custom concepts</div>
+</div>
+<nav id="duragRow" class="glass"></nav>
+<button id="exitStudio" class="glass">← Front view</button>
+
 <aside id="studio" class="glass">
   <h3>STUDIO — G</h3>
   <label>Item brightness <span id="vBrightness"></span></label>
@@ -233,7 +290,7 @@
 
 <aside id="bag"><h3>PREVIEW BAG</h3><div id="bagLines"></div></aside>
 
-<div id="hint" class="glass">Hover him to travel · Click a part to zoom · D/N mood · R random · G studio</div>
+<div id="hint" class="glass">Hover him to travel · Click his head for Durag Studio · D/N mood · R random · G studio</div>
 <div id="veil">DIGITAL ALCHEMY</div>
 <div id="ctxlost"><div>The display lost its connection.<br /><br /><button class="tbtn" onclick="location.reload()">Reload</button></div></div>
 
