@@ -193,7 +193,7 @@ window.addEventListener('keyup', (e) => {
 
 // ---------- Boot ----------
 async function boot() {
-  const res = await fetch('/assets/manifest.json');
+  const res = await fetch('assets/manifest.json');
   manifest = await res.json() as Manifest;
   $('wordmarkText').textContent = 'DIGITAL ALCHEMY';
 
