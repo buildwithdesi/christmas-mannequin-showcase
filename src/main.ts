@@ -228,8 +228,10 @@ function canvasToImage(e: MouseEvent): [number, number] | null {
   } else {
     const sx = ca > ia ? 1 : ca / ia;
     const sy = ca > ia ? ia / ca : 1;
+    // mirror the shader's rest-frame lift (coverUv in renderer.ts)
+    const lift = Math.min(0.030, Math.max(0, 0.5 - sy / 2));
     // shader space is Y-up; convert the screen point into it
-    baseYu = [0.5 + (uvx - 0.5) * sx, 0.5 - (uvy - 0.5) * sy];
+    baseYu = [0.5 + (uvx - 0.5) * sx, 0.5 - lift - (uvy - 0.5) * sy];
   }
   // undo the camera, then flip back to y-down image space
   const pYu: [number, number] = [

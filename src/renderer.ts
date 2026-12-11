@@ -67,7 +67,13 @@ vec2 coverUv(vec2 uv){
   }
   float ca = uCanvasAspect;
   vec2 s = (ca > ia) ? vec2(1.0, ia/ca) : vec2(ca/ia, 1.0);
-  return 0.5 + (uv - 0.5) * s;
+  // Rest-frame lift: shift the cover window a touch down-plate (content
+  // up) so the mannequin's soles end clear of the bottom edge instead of
+  // sitting on it. Capped so the window never leaves the plate — no
+  // backdrop strip, no anamorphic squash. glideTo's camera solve and
+  // main.ts canvasToImage mirror this exact center offset.
+  float lift = min(0.030, max(0.0, 0.5 - 0.5 * s.y));
+  return vec2(0.5 + (uv.x - 0.5) * s.x, 0.5 - lift + (uv.y - 0.5) * s.y);
 }
 float insideMask(vec2 iuv){
   vec2 d = max(max(-iuv, iuv - 1.0), 0.0);
@@ -265,6 +271,9 @@ export class Renderer {
     const portrait = ca < 0.8; // band constants must match render()/main.ts
     const ba = ca / (portrait ? 0.49 : 1.0);
     const s: [number, number] = ba > ia ? [1, ia / ba] : [ba / ia, portrait ? 0.82 : 1]; // base window spans
+    // Landscape rest window is lifted in the shader (coverUv); the solve
+    // must pivot around that same shifted center or focus framing drifts.
+    const liftY = portrait ? 0 : Math.min(0.030, Math.max(0, 0.5 - s[1] / 2));
     const solve = (f: number, span: number, baseCenter: number): number => {
       if (zoom <= 1.01) return baseCenter;
       const vis = span / zoom; // visible window span in image space
@@ -273,7 +282,7 @@ export class Renderer {
     };
     this.camAnim = {
       fx: this.camCenter[0], fy: this.camCenter[1], fz: this.camZoom,
-      tx: solve(center[0], s[0], 0.5), ty: solve(center[1], s[1], portrait ? 0.48 : 0.5), tz: zoom,
+      tx: solve(center[0], s[0], 0.5), ty: solve(center[1], s[1], portrait ? 0.48 : 0.5 - liftY), tz: zoom,
       start: performance.now(), dur,
     };
   }

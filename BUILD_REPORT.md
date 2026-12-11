@@ -258,3 +258,29 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   v3-detail-bred-1920.png (detail behavior intact), v3-phone-day.png
   (full body incl. shoes above the sheet), v3-phone-focus-shoes.png,
   v3-phone-night.png.
+
+## Micro-fix (after pass 3): shoes clear of the thumbnail row at rest
+- Flaw: in v3-day-1920.png the mannequin's shoes sat at the very bottom
+  center, partially hidden behind the bottom-center thumbnail row.
+  A pure framing offset cannot fix both ends at 1920x950 (cover window
+  is 0.880 of plate height; the head hits the fit-name chip before the
+  soles can rise the needed ~100px), so BOTH sanctioned moves were used:
+- REST-FRAME LIFT: the landscape cover window in the shader (coverUv)
+  now shifts down-plate by lift = min(0.030, max(0, 0.5 - span/2)) in
+  image space — content up ~32px at 1920x950, window never leaves the
+  plate (no backdrop strip, no squash, still full-bleed). glideTo's
+  camera solve and main.ts canvasToImage mirror the same shifted
+  center, so hover travel, click mapping, and the focus-shoes framing
+  are pixel-identical to pass 3 (verified: v4-focus-shoes-1920.png).
+  Portrait band mode untouched.
+- THUMBNAIL ROW MOVED: bottom-center -> bottom-left (left:16px), with
+  the hint pill stacked above it (bottom:112px). Bottom-center is now
+  open floor. Phone layout unchanged (row already hidden there).
+- Result at 1920x950: Bred 11 soles end ~84px above the bottom edge
+  with clear floor beneath, nothing overlapping them; durag top keeps
+  a clear gap under the fit-name chip. 1600x900: full plate, shoes
+  clear by ~55px. Verified with scripts/microfix.mjs (new) against the
+  build served under the /christmas-mannequin-showcase/ subpath —
+  MICROFIX VERIFY OK, all shots ready, 0 errors; visually confirmed
+  v4-day-1920.png, v4-night-1920.png, v4-day-1600.png,
+  v4-night-1600.png, v4-focus-shoes-1920.png, v4-detail-bred-1920.png.
