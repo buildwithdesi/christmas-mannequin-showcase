@@ -52,7 +52,7 @@ async function applyOutfit(idx: number) {
   outfitIdx = ((idx % manifest.outfits.length) + manifest.outfits.length) % manifest.outfits.length;
   const o = manifest.outfits[outfitIdx];
   const { url, shaderNight } = plateFor(o);
-  await renderer.showPlate('/' + url);
+  await renderer.showPlate(url);
   renderer.setNight(shaderNight);
   renderSelector();
 }
@@ -63,7 +63,7 @@ async function applyMood(m: 'day' | 'night') {
   $('moodBtn').classList.toggle('active', mood === 'night');
   const o = manifest.outfits[outfitIdx];
   const { url, shaderNight } = plateFor(o);
-  await renderer.showPlate('/' + url);
+  await renderer.showPlate(url);
   renderer.setNight(shaderNight);
 }
 
@@ -71,7 +71,7 @@ async function openDetail(item: Item) {
   detailItem = item;
   renderer.zoomCenter = item.focus;
   if (item.closeup) {
-    renderer.texDetail = await renderer.loadTexture('/' + item.closeup);
+    renderer.texDetail = await renderer.loadTexture(item.closeup);
   } else {
     renderer.texDetail = null; // zoom into the live plate stack instead
   }
@@ -212,7 +212,7 @@ async function boot() {
   await applyMood(mood);
   await applyOutfit(outfitIdx);
   // lazy-load night plates after first paint
-  for (const o of manifest.outfits) if (o.plates.night) void renderer.loadTexture('/' + o.plates.night).catch(() => {});
+  for (const o of manifest.outfits) if (o.plates.night) void renderer.loadTexture(o.plates.night).catch(() => {});
 
   const detailParam = params.get('detail');
   if (detailParam) {
