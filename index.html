@@ -63,7 +63,7 @@
   #selector .item { font-size:11.5px; color:var(--ink-dim); line-height:1.4; }
   #selector .item:hover { color:var(--ink); }
   #selector .item .price { color:var(--gold); font-weight:600; }
-  #hint { position:fixed; left:16px; bottom:14px; z-index:26; font-family:Helvetica,Arial,sans-serif;
+  #hint { position:fixed; left:16px; bottom:112px; z-index:26; font-family:Helvetica,Arial,sans-serif;
           font-size:10px; letter-spacing:.16em; color:var(--ink-dim); text-transform:uppercase;
           padding:7px 12px; border-radius:999px; white-space:nowrap; line-height:1.2; transition:opacity .45s ease; }
   #detail { position:fixed; left:0; top:0; height:100%; width:min(430px, 92vw); z-index:20;
@@ -122,7 +122,9 @@
   #bag .empty { color:var(--ink-dim); font-size:13px; line-height:1.55; }
   #ctxlost { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
              background:rgba(23,16,11,.94); font-size:15px; letter-spacing:.1em; text-align:center; }
-  #thumbRow { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); z-index:12;
+  /* Bottom-LEFT, not center: the mannequin's shoes live at bottom-center
+     and the row must never sit on them. The hint pill stacks above it. */
+  #thumbRow { position:fixed; bottom:14px; left:16px; z-index:12;
               display:flex; gap:8px; padding:8px 10px; align-items:flex-start; border-radius:12px;
               transition:opacity .45s ease; }
   #thumbRow .thumb { width:54px; background:none; border:none; cursor:pointer; padding:0; color:var(--ink-dim);
@@ -158,7 +160,7 @@
     #studio { right:12px; bottom:12px; width:min(280px, calc(100vw - 24px)); }
   }
 </style>
-  <script type="module" crossorigin src="./assets/index-L2m3DVmm.js"></script>
+  <script type="module" crossorigin src="./assets/index-DQ2nEabb.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
