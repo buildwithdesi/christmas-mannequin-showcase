@@ -188,3 +188,22 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   above the thumbnail row, plate right edge clear of the selector panel.
   (screenshot.mjs logged two 30s "not ready" warnings under CPU throttling
   on this box; verify.mjs reported ready:true for every state.)
+
+### Fix pass 2 (Dec 11, from Desi's own screen recording of the live site)
+- Detail chip collision: in detail view the top-center chip switched to the
+  full product name and stretched into both top bars. Fix: the chip now
+  fades out entirely in detail mode (body.detail-open); the detail panel
+  already carries the product name.
+- Detail clutter: the right OUTFIT/IN THIS FIT selector panel, the bottom
+  thumbnail row, CLEAR ALL, and the bottom-left hint box all fade out in
+  detail mode and restore on Return/Esc. Detail is now just the macro +
+  feathered panel, like Genevieve's.
+- ADD TO BAG missing: the button sat below the specs/link block, low enough
+  to fall out of view (and the hint box overlapped the panel's lower left).
+  It is now the panel's PURCHASE button: moved directly under the product
+  name, full panel width, solid dark. Verified by geometry probe in the
+  sweater detail (scripts/detail-shot.mjs): chip/selector/thumbs/clearAll/
+  hint all opacity 0; ADD TO BAG opacity 1 at y=298 of 900, 306px wide, no
+  scrolling. Screenshots: v2-detail-sweater-1600.png (the exact long-name
+  case from the recording) and v2-detail-bred-1600.png, both clean.
+- Full verify.mjs re-run after the fixes: all 7 shots ready, 0 errors.

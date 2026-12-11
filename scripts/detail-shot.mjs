@@ -1,0 +1,21 @@
+import { chromium } from 'playwright-core';
+import { readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+const cache = join(homedir(), '.cache/ms-playwright');
+const shellDir = readdirSync(cache).find(d => d.startsWith('chromium_headless_shell'));
+const exe = join(cache, shellDir, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+page.on('pageerror', e => console.error('PAGE ERROR:', e.message));
+await page.goto('http://localhost:8091/christmas-mannequin-showcase/?screenshot=1&detail=sweater', { waitUntil: 'load' });
+await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+await page.waitForTimeout(2600);
+const vis = await page.evaluate(() => {
+  const r = (id) => { const el = document.getElementById(id); if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { opacity: cs.opacity, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; };
+  return { fitName: r('fitName'), selector: r('selector'), thumbRow: r('thumbRow'), clearAll: r('clearAll'), hint: r('hint'), addBagBtn: r('addBagBtn'), detail: r('detail') };
+});
+console.log(JSON.stringify(vis, null, 1));
+await page.screenshot({ path: 'screenshots/v2-detail-sweater-1600.png' });
+console.log('shot v2-detail-sweater-1600');
+await browser.close();

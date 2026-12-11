@@ -28,7 +28,17 @@
            box-shadow:var(--glass-shadow); }
   #fitName { position:fixed; top:26px; left:50%; transform:translateX(-50%); z-index:26; padding:10px 20px;
              font-family:Helvetica,Arial,sans-serif; font-size:12px; letter-spacing:.34em; text-transform:uppercase;
-             color:var(--ink); white-space:nowrap; text-shadow:0 1px 8px rgba(0,0,0,.65); }
+             color:var(--ink); white-space:nowrap; text-shadow:0 1px 8px rgba(0,0,0,.65);
+             transition:opacity .45s ease; }
+  /* Detail mode: Genevieve-clean. The top-center chip fades out entirely
+     (its long product name stretched into both top bars), and the right
+     selector panel, bottom thumbnail row, CLEAR ALL and the hint box all
+     fade away so the macro photo carries only the feathered detail panel. */
+  body.detail-open #fitName,
+  body.detail-open #selector,
+  body.detail-open #thumbRow,
+  body.detail-open #clearAll,
+  body.detail-open #hint { opacity:0; pointer-events:none; }
   #wordmark { position:fixed; top:22px; left:24px; z-index:26; pointer-events:none; padding:14px 20px 12px; }
   #wordmark h1 { font-weight:400; letter-spacing:.28em; font-size:28px; text-shadow:0 1px 10px rgba(0,0,0,.6); }
   #wordmark p { margin-top:6px; font-size:12px; letter-spacing:.32em; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; }
@@ -40,7 +50,8 @@
   .tbtn.active { color:var(--gold); }
   #bagCount { color:var(--gold); }
   #selector { position:fixed; right:24px; top:50%; transform:translateY(-50%); z-index:10; text-align:left;
-              font-family:Helvetica,Arial,sans-serif; width:min(320px, 86vw); padding:18px 20px 14px; }
+              font-family:Helvetica,Arial,sans-serif; width:min(320px, 86vw); padding:18px 20px 14px;
+              transition:opacity .45s ease; }
   #selector .group-label { font-size:11px; letter-spacing:.3em; color:var(--gold); text-transform:uppercase; margin:14px 0 8px; }
   #selector .group-label:first-child { margin-top:0; }
   #selector .opt { display:block; width:100%; background:none; border:none; color:var(--ink); cursor:pointer;
@@ -54,7 +65,7 @@
   #selector .item .price { color:var(--gold); font-weight:600; }
   #hint { position:fixed; left:24px; bottom:20px; z-index:26; font-family:Helvetica,Arial,sans-serif;
           font-size:11px; letter-spacing:.2em; color:var(--ink-dim); text-transform:uppercase;
-          padding:10px 16px; max-width:24vw; line-height:1.7; }
+          padding:10px 16px; max-width:24vw; line-height:1.7; transition:opacity .45s ease; }
   #detail { position:fixed; left:0; top:0; height:100%; width:min(430px, 92vw); z-index:20;
             padding:120px 90px 40px 34px; overflow-y:auto;
             background:linear-gradient(to right, rgba(24,14,8,.96) 52%, rgba(24,14,8,.82) 74%, rgba(24,14,8,0) 100%);
@@ -72,6 +83,9 @@
                     text-transform:uppercase; cursor:pointer; box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,238,205,.18);
                     transition:all .25s ease; }
   #detail .buybtn:hover { color:var(--gold); border-color:var(--gold); }
+  /* ADD TO BAG is the panel's PURCHASE button: full-width, solid, always
+     visible right under the product name without scrolling. */
+  #detail .actions .buybtn { flex:1; text-align:center; padding:15px 22px; font-size:12.5px; }
   #detail .navrow { display:flex; gap:14px; margin-top:18px; }
   #detail .arrow { width:42px; height:42px; border-radius:50%; background:rgba(24,14,8,.6);
                    border:1px solid rgba(232,200,119,.4); color:var(--ink); font-size:19px; cursor:pointer;
@@ -109,7 +123,8 @@
   #ctxlost { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
              background:rgba(23,16,11,.94); font-size:15px; letter-spacing:.1em; text-align:center; }
   #thumbRow { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:12;
-              display:flex; gap:10px; padding:10px 12px; align-items:flex-start; }
+              display:flex; gap:10px; padding:10px 12px; align-items:flex-start;
+              transition:opacity .45s ease; }
   #thumbRow .thumb { width:66px; background:none; border:none; cursor:pointer; padding:0; color:var(--ink-dim);
                      font-family:Helvetica,Arial,sans-serif; }
   #thumbRow .thumb .im { display:block; width:66px; height:66px; border-radius:12px; background-size:cover; background-position:center;
@@ -121,7 +136,7 @@
   #thumbRow .thumb.active .cap { color:var(--gold); }
   #clearAll { position:fixed; right:24px; bottom:20px; z-index:12; padding:11px 18px; cursor:pointer;
               font-family:Helvetica,Arial,sans-serif; font-size:11px; letter-spacing:.3em; text-transform:uppercase;
-              color:var(--ink); transition:color .25s ease; }
+              color:var(--ink); transition:color .25s ease, opacity .45s ease; }
   #clearAll:hover { color:var(--gold); }
   @media (max-width:1250px){ #hint { display:none; } }
   @media (max-width:760px){
@@ -172,15 +187,15 @@
   <div class="slot" id="dSlot"></div>
   <h2 id="dName"></h2>
   <div class="note" id="dNote"></div>
+  <div class="actions" style="margin-top:20px">
+    <button class="buybtn" id="addBagBtn">Add to bag</button>
+  </div>
   <div class="specs">
     <div class="spec"><span>Slot</span><b id="dSpecSlot"></b></div>
     <div class="spec"><span>Price</span><b id="dSpecPrice"></b></div>
     <div class="spec"><span>Source</span><b id="dSpecSource"></b></div>
   </div>
   <div class="note" id="dLink" style="margin-top:16px"></div>
-  <div class="actions">
-    <button class="buybtn" id="addBagBtn">Add to bag</button>
-  </div>
   <div class="actions" style="margin-top:16px">
     <button class="tbtn" id="backBtn">← Return to scene</button>
   </div>

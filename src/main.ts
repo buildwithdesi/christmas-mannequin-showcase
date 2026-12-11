@@ -91,6 +91,7 @@ async function applyMood(m: 'day' | 'night') {
 
 async function openDetail(item: Item) {
   detailItem = item;
+  document.body.classList.add('detail-open'); // chip/selector/thumbs/hint fade out (CSS)
   camSeq++; // detail owns the camera now; cancel any pending settle-back
   if (item.closeup) {
     renderer.texDetail = await renderer.loadTexture(item.closeup);
@@ -114,6 +115,7 @@ async function openDetail(item: Item) {
 }
 
 function closeDetail() {
+  document.body.classList.remove('detail-open'); // restore chip/selector/thumbs/hint
   if (!detailItem) { $('detail').classList.remove('open'); return; }
   detailItem = null;
   renderer.zoomOutDetail();
