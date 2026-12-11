@@ -34,29 +34,40 @@ uniform float uGlint;
 uniform vec2  uMouse;         // uv space, y down
 uniform float uCanvasAspect;
 uniform float uImageAspect;
-uniform vec4  uSafe;          // safe-area insets as canvas fractions: (left, top, right, bottom)
+uniform float uBand;          // 1 = full-height cover; <1 = portrait band mode
+uniform vec4  uBandWin;       // band mode: (top offset, height, window center Y, window span Y) — screen/image fractions
 
-// Contain fit: the WHOLE plate is always in frame at rest (head and shoes
-// never cropped). Returns image-space uv (y down) which may fall outside
-// 0..1; that outside area is painted with the backdrop fill below.
+// Contain fit (used for detail close-ups only): the whole macro is in frame.
 vec2 containUv(vec2 uv){
   float ca = uCanvasAspect, ia = uImageAspect;
   vec2 s = (ca > ia) ? vec2(ia/ca, 1.0) : vec2(1.0, ca/ia);
   return (uv - 0.5*(1.0 - s)) / s;
 }
-// Safe-area contain fit: the plate is contained inside the canvas rect left
-// after the UI safe insets (top fit-name chip, bottom thumbnail row, right
-// selector panel), so at rest the full body sits clear of every overlay.
-// vUv.y runs bottom->top, so the rect's low edge is the BOTTOM inset and
-// its high edge is 1 - TOP inset.
-vec2 framedUv(vec2 uv){
-  vec2 lo = vec2(uSafe.x, uSafe.w);
-  vec2 hi = vec2(1.0 - uSafe.z, 1.0 - uSafe.y);
-  vec2 rect = hi - lo;
-  vec2 p = (uv - lo) / rect; // 0..1 inside the safe rect
-  float ca = uCanvasAspect * rect.x / rect.y, ia = uImageAspect;
-  vec2 s = (ca > ia) ? vec2(ia/ca, 1.0) : vec2(1.0, ca/ia);
-  return (p - 0.5*(1.0 - s)) / s;
+// Cover fit (the scene): the plate fills the screen edge to edge, like a
+// room you walked into — no box, no bars. The plates are composed wide
+// (mannequin ~middle 60-80% of frame height), so the cover crop on wide
+// screens still keeps head and shoes in frame. On portrait phones the
+// scene fills a top band (uBand < 1) so the full body clears the bottom
+// selector sheet; below the band the backdrop fill paints.
+// NOTE: vUv.y runs bottom->top here; the returned space is flipped again
+// at sample time in samplePlate.
+vec2 coverUv(vec2 uv){
+  float ia = uImageAspect;
+  if (uBand < 0.999) {
+    // Portrait band: the scene fills a rect starting below the top chrome
+    // (uBandWin.x = top offset, .y = height, both screen fractions, y
+    // down). Vertically it shows a window of the plate (center .z, span
+    // .w, in y-up image space) trimmed of the emptiest ceiling/floor, so
+    // head and shoes both land in the clear space above the bottom sheet.
+    float byDown = (1.0 - uv.y - uBandWin.x) / uBandWin.y; // 0 top, 1 bottom of band
+    if (byDown < 0.0 || byDown > 1.0) return vec2(0.5, -0.05); // outside band -> backdrop fill
+    float ba = uCanvasAspect / uBandWin.y;   // band rect aspect
+    float sx = ba > ia ? 1.0 : ba / ia;
+    return vec2(0.5 + (uv.x - 0.5) * sx, uBandWin.z + (0.5 - byDown) * uBandWin.w);
+  }
+  float ca = uCanvasAspect;
+  vec2 s = (ca > ia) ? vec2(1.0, ia/ca) : vec2(ca/ia, 1.0);
+  return 0.5 + (uv - 0.5) * s;
 }
 float insideMask(vec2 iuv){
   vec2 d = max(max(-iuv, iuv - 1.0), 0.0);
@@ -93,7 +104,7 @@ vec3 nightGrade(vec3 c, vec2 uv){
 }
 void main(){
   // image space: origin top-left, y down (UNPACK_FLIP_Y is false, so texture v=0 is the image top row)
-  vec2 base = framedUv(vUv);
+  vec2 base = coverUv(vUv);
   // camera: glide/zoom around the focus point in image space
   vec2 iuv = uCamCenter + (base - uCamCenter) / uCamZoom;
   vec3 a = samplePlate(uTexA, iuv);
@@ -242,11 +253,27 @@ export class Renderer {
 
   // ---------- Camera ----------
   private camAnim: { fx: number; fy: number; fz: number; tx: number; ty: number; tz: number; start: number; dur: number } | null = null;
-  /** Butter-smooth glide to an image-space focus point (y down) at a zoom level. */
+  /** Butter-smooth glide to a focus point (shader space) at a zoom level.
+   *  The shader zooms around camCenter within the cover-fit base window, so
+   *  the visible window's center is wc = c + (0.5 - c)/z, NOT c itself.
+   *  Solve for the pivot c that centers the window on the focus, clamped so
+   *  the window never leaves the plate: a shoes focus lands the feet low
+   *  in frame, fully visible, instead of stopping at the legs. */
   glideTo(center: [number, number], zoom: number, dur = 800) {
+    const cw = this.canvas.clientWidth || 1, ch = this.canvas.clientHeight || 1;
+    const ca = cw / ch, ia = this.imageAspect;
+    const portrait = ca < 0.8; // band constants must match render()/main.ts
+    const ba = ca / (portrait ? 0.49 : 1.0);
+    const s: [number, number] = ba > ia ? [1, ia / ba] : [ba / ia, portrait ? 0.82 : 1]; // base window spans
+    const solve = (f: number, span: number, baseCenter: number): number => {
+      if (zoom <= 1.01) return baseCenter;
+      const vis = span / zoom; // visible window span in image space
+      const wc = Math.min(1 - vis / 2, Math.max(vis / 2, f)); // window center, kept in-frame
+      return (wc - baseCenter / zoom) / (1 - 1 / zoom); // pivot that puts the window there
+    };
     this.camAnim = {
       fx: this.camCenter[0], fy: this.camCenter[1], fz: this.camZoom,
-      tx: center[0], ty: center[1], tz: zoom,
+      tx: solve(center[0], s[0], 0.5), ty: solve(center[1], s[1], portrait ? 0.48 : 0.5), tz: zoom,
       start: performance.now(), dur,
     };
   }
@@ -306,17 +333,13 @@ export class Renderer {
     gl.uniform2f(this.loc('uMouse'), this.mouse[0], this.mouse[1]);
     gl.uniform1f(this.loc('uCanvasAspect'), w / h);
     gl.uniform1f(this.loc('uImageAspect'), this.imageAspect);
-    // Safe-area insets (CSS px -> canvas fractions) so the resting plate
-    // clears the fixed UI: fit-name chip on top (~88px), the bottom-center
-    // thumbnail row (~150px), and the right selector panel (~384px).
-    // Phone portrait (<=760px, the CSS breakpoint) keeps the stacked
-    // layout's full-frame framing: no insets.
+    // Portrait phones: scene band below the top chrome, plate window
+    // trimmed so head + shoes clear the bottom selector sheet. Constants
+    // must match BAND_WIN in main.ts (canvasToImage) and glideTo below.
     const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
-    if (cw > 760 && cw > 0 && ch > 0) {
-      gl.uniform4f(this.loc('uSafe'), 0, 88 / ch, 384 / cw, 150 / ch);
-    } else {
-      gl.uniform4f(this.loc('uSafe'), 0, 0, 0, 0);
-    }
+    const portrait = ch > 0 && cw / ch < 0.8;
+    gl.uniform1f(this.loc('uBand'), portrait ? 0.5 : 1.0);
+    gl.uniform4f(this.loc('uBandWin'), 0.14, 0.49, 0.48, 0.82);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

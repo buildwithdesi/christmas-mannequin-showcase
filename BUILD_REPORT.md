@@ -207,3 +207,54 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   scrolling. Screenshots: v2-detail-sweater-1600.png (the exact long-name
   case from the recording) and v2-detail-bred-1600.png, both clean.
 - Full verify.mjs re-run after the fixes: all 7 shots ready, 0 errors.
+
+### Fix pass 3 (Dec 11, from Desi's live test: "UI is crammed, scene looks like a boxed square, hover just moves the screen a little")
+- FULL-BLEED ENVIRONMENT: the safe-area contain framing (uSafe) is GONE.
+  The scene is cover-fit edge to edge again — a room, not a picture in a
+  box. The crop problem was solved at the source: all 7 plates were
+  REGENERATED wider with Nano Banana 3 (gemini-nano-banana-3, each old
+  plate as reference, pulled-back composition, mannequin ~middle 60-80%
+  of frame height, boutique above the head and floor below the shoes).
+  All 7 accepted on the first try after visual comparison against the
+  originals (outfit, pattern, shoes, jewelry all preserved):
+  plate_day_base_wide.jpg, plate_day_wedem_wide.jpg,
+  plate_day_kente_wide.jpg, plate_day_cardigan_wide.jpg,
+  plate_day_da_wide.jpg, plate_night_wedem_wide.jpg,
+  plate_night_kente_wide.jpg. Manifest points at the wide plates and the
+  focus coords were re-estimated per fit. Bonus: the base plate's old
+  blank grey right half is now full boutique. Portrait phones get a
+  scene band (uBandWin: top .14, height .49, plate window center .48 /
+  span .82) so head and shoes clear the top chrome and the bottom sheet.
+- REAL CAMERA TRAVEL: two bugs fixed. (1) The focus Y axis was inverted
+  in shader space — hovers were gliding to the wrong end of the body;
+  every glideTo call now flips Y (focusPt). (2) The zoom pivot clamp
+  stopped the shoes glide at the legs; glideTo now solves the pivot from
+  the visible-window math, so the window itself lands on the focus.
+  Hover (list item, thumbnail, OR a region of the mannequin — canvas
+  mousemove now inverse-maps through cover+camera and picks the nearest
+  item) glides to 2.0x / 800ms easeInOutCubic centered on the part;
+  SHOES lands on the sneakers, TOP on the sweater. Clicking a region of
+  the mannequin deep-zooms THAT part's item. Outfit swaps keep the
+  glide-to-changed-part + settle, now at 2.0x. New ?focus=<slot>
+  screenshot param parks the camera on one part for verification.
+- DECLUTTERED UI (Genevieve-minimal): wordmark panel tighter with a
+  smaller sub-line (studio wordmark default 28px -> 20px); selector
+  panel max-width 320px -> 250px, type 14px -> 12.5px (items 11.5px),
+  tighter rows; thumbnails 66px -> 54px; top bar buttons 11px with
+  tighter padding; fit-name chip smaller; hint is now one small pill
+  line ("Hover him to travel · Click a part to zoom · D/N mood · R
+  random · G studio"). On phones the floating thumbnail row is hidden
+  (the selector sheet already lists every item) — that row was sitting
+  mid-screen over the mannequin. All functions kept: Day/Night,
+  Randomize, Clear, Bag, Studio (G), Space split, CLEAR ALL, and the
+  fix-pass-2 detail behavior.
+- Verified: npm run build clean; scripts/fix3.mjs (new) + screenshot.mjs
+  + verify.mjs against the build served under the
+  /christmas-mannequin-showcase/ subpath — all shots ready, 0 errors, at
+  1920x950, 1600x900, and 390x844. Visually confirmed: v3-day-1920.png
+  (full-bleed, head + Bred 11s in frame, slim chrome),
+  v3-focus-shoes-1920.png (camera down on the sneakers),
+  v3-focus-top-1920.png (camera on the sweater), v3-night-1920.png,
+  v3-detail-bred-1920.png (detail behavior intact), v3-phone-day.png
+  (full body incl. shoes above the sheet), v3-phone-focus-shoes.png,
+  v3-phone-night.png.

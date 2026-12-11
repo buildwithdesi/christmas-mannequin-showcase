@@ -26,8 +26,8 @@
   .glass { background:var(--glass); border:var(--glass-border); border-radius:16px;
            backdrop-filter:blur(18px) saturate(1.25); -webkit-backdrop-filter:blur(18px) saturate(1.25);
            box-shadow:var(--glass-shadow); }
-  #fitName { position:fixed; top:26px; left:50%; transform:translateX(-50%); z-index:26; padding:10px 20px;
-             font-family:Helvetica,Arial,sans-serif; font-size:12px; letter-spacing:.34em; text-transform:uppercase;
+  #fitName { position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:26; padding:7px 14px;
+             font-family:Helvetica,Arial,sans-serif; font-size:10.5px; letter-spacing:.3em; text-transform:uppercase;
              color:var(--ink); white-space:nowrap; text-shadow:0 1px 8px rgba(0,0,0,.65);
              transition:opacity .45s ease; }
   /* Detail mode: Genevieve-clean. The top-center chip fades out entirely
@@ -39,33 +39,33 @@
   body.detail-open #thumbRow,
   body.detail-open #clearAll,
   body.detail-open #hint { opacity:0; pointer-events:none; }
-  #wordmark { position:fixed; top:22px; left:24px; z-index:26; pointer-events:none; padding:14px 20px 12px; }
-  #wordmark h1 { font-weight:400; letter-spacing:.28em; font-size:28px; text-shadow:0 1px 10px rgba(0,0,0,.6); }
-  #wordmark p { margin-top:6px; font-size:12px; letter-spacing:.32em; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; }
-  #controls { position:fixed; top:22px; right:24px; z-index:10; display:flex; gap:22px; align-items:baseline;
-              font-family:Helvetica,Arial,sans-serif; padding:12px 18px; }
-  .tbtn { background:none; border:none; color:var(--ink); font:inherit; font-size:12px; letter-spacing:.24em;
+  #wordmark { position:fixed; top:16px; left:16px; z-index:26; pointer-events:none; padding:9px 14px 8px; border-radius:12px; }
+  #wordmark h1 { font-weight:400; letter-spacing:.26em; font-size:20px; text-shadow:0 1px 10px rgba(0,0,0,.6); }
+  #wordmark p { margin-top:4px; font-size:9.5px; letter-spacing:.26em; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; }
+  #controls { position:fixed; top:16px; right:16px; z-index:10; display:flex; gap:16px; align-items:baseline;
+              font-family:Helvetica,Arial,sans-serif; padding:8px 13px; border-radius:12px; }
+  .tbtn { background:none; border:none; color:var(--ink); font:inherit; font-size:11px; letter-spacing:.22em;
           cursor:pointer; text-transform:uppercase; text-shadow:0 1px 8px rgba(0,0,0,.65); padding:2px 0; }
   .tbtn:hover { color:var(--gold); }
   .tbtn.active { color:var(--gold); }
   #bagCount { color:var(--gold); }
-  #selector { position:fixed; right:24px; top:50%; transform:translateY(-50%); z-index:10; text-align:left;
-              font-family:Helvetica,Arial,sans-serif; width:min(320px, 86vw); padding:18px 20px 14px;
+  #selector { position:fixed; right:16px; top:50%; transform:translateY(-50%); z-index:10; text-align:left;
+              font-family:Helvetica,Arial,sans-serif; width:min(250px, 86vw); padding:12px 14px 10px; border-radius:12px;
               transition:opacity .45s ease; }
-  #selector .group-label { font-size:11px; letter-spacing:.3em; color:var(--gold); text-transform:uppercase; margin:14px 0 8px; }
+  #selector .group-label { font-size:10px; letter-spacing:.28em; color:var(--gold); text-transform:uppercase; margin:10px 0 5px; }
   #selector .group-label:first-child { margin-top:0; }
   #selector .opt { display:block; width:100%; background:none; border:none; color:var(--ink); cursor:pointer;
-                   text-align:left; font:inherit; font-size:14px; letter-spacing:.06em; padding:4px 2px;
-                   white-space:normal; overflow-wrap:break-word; border-radius:8px;
+                   text-align:left; font:inherit; font-size:12.5px; letter-spacing:.05em; padding:3px 2px;
+                   white-space:normal; overflow-wrap:break-word; border-radius:6px;
                    text-shadow:0 1px 8px rgba(0,0,0,.65); transition:color .25s ease, background .25s ease; }
   #selector .opt:hover { color:var(--gold); background:rgba(232,200,119,.08); }
-  #selector .opt.active { color:var(--gold); font-style:italic; font-family:Georgia,serif; font-size:16px; }
-  #selector .item { font-size:12.5px; color:var(--ink-dim); line-height:1.45; }
+  #selector .opt.active { color:var(--gold); font-style:italic; font-family:Georgia,serif; font-size:13.5px; }
+  #selector .item { font-size:11.5px; color:var(--ink-dim); line-height:1.4; }
   #selector .item:hover { color:var(--ink); }
   #selector .item .price { color:var(--gold); font-weight:600; }
-  #hint { position:fixed; left:24px; bottom:20px; z-index:26; font-family:Helvetica,Arial,sans-serif;
-          font-size:11px; letter-spacing:.2em; color:var(--ink-dim); text-transform:uppercase;
-          padding:10px 16px; max-width:24vw; line-height:1.7; transition:opacity .45s ease; }
+  #hint { position:fixed; left:16px; bottom:14px; z-index:26; font-family:Helvetica,Arial,sans-serif;
+          font-size:10px; letter-spacing:.16em; color:var(--ink-dim); text-transform:uppercase;
+          padding:7px 12px; border-radius:999px; white-space:nowrap; line-height:1.2; transition:opacity .45s ease; }
   #detail { position:fixed; left:0; top:0; height:100%; width:min(430px, 92vw); z-index:20;
             padding:120px 90px 40px 34px; overflow-y:auto;
             background:linear-gradient(to right, rgba(24,14,8,.96) 52%, rgba(24,14,8,.82) 74%, rgba(24,14,8,0) 100%);
@@ -122,28 +122,28 @@
   #bag .empty { color:var(--ink-dim); font-size:13px; line-height:1.55; }
   #ctxlost { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
              background:rgba(23,16,11,.94); font-size:15px; letter-spacing:.1em; text-align:center; }
-  #thumbRow { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:12;
-              display:flex; gap:10px; padding:10px 12px; align-items:flex-start;
+  #thumbRow { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); z-index:12;
+              display:flex; gap:8px; padding:8px 10px; align-items:flex-start; border-radius:12px;
               transition:opacity .45s ease; }
-  #thumbRow .thumb { width:66px; background:none; border:none; cursor:pointer; padding:0; color:var(--ink-dim);
+  #thumbRow .thumb { width:54px; background:none; border:none; cursor:pointer; padding:0; color:var(--ink-dim);
                      font-family:Helvetica,Arial,sans-serif; }
-  #thumbRow .thumb .im { display:block; width:66px; height:66px; border-radius:12px; background-size:cover; background-position:center;
+  #thumbRow .thumb .im { display:block; width:54px; height:54px; border-radius:10px; background-size:cover; background-position:center;
                          border:1px solid rgba(232,200,119,.35); box-shadow:inset 0 1px 0 rgba(255,238,205,.15), 0 8px 22px rgba(0,0,0,.4);
                          transition:all .25s ease; }
   #thumbRow .thumb:hover .im, #thumbRow .thumb.active .im { border-color:var(--gold); transform:translateY(-3px); }
-  #thumbRow .thumb .cap { display:block; margin-top:5px; font-size:8.5px; letter-spacing:.14em; text-transform:uppercase;
-                          line-height:1.35; text-align:center; white-space:normal; overflow-wrap:break-word; }
+  #thumbRow .thumb .cap { display:block; margin-top:4px; font-size:8px; letter-spacing:.12em; text-transform:uppercase;
+                          line-height:1.3; text-align:center; white-space:normal; overflow-wrap:break-word; }
   #thumbRow .thumb.active .cap { color:var(--gold); }
-  #clearAll { position:fixed; right:24px; bottom:20px; z-index:12; padding:11px 18px; cursor:pointer;
-              font-family:Helvetica,Arial,sans-serif; font-size:11px; letter-spacing:.3em; text-transform:uppercase;
+  #clearAll { position:fixed; right:16px; bottom:14px; z-index:12; padding:8px 13px; cursor:pointer; border-radius:12px;
+              font-family:Helvetica,Arial,sans-serif; font-size:10px; letter-spacing:.26em; text-transform:uppercase;
               color:var(--ink); transition:color .25s ease, opacity .45s ease; }
   #clearAll:hover { color:var(--gold); }
   @media (max-width:1250px){ #hint { display:none; } }
   @media (max-width:760px){
-    #wordmark { top:12px; left:12px; right:12px; padding:10px 14px; text-align:center; }
-    #wordmark h1 { font-size:17px; letter-spacing:.22em; white-space:nowrap; }
-    #wordmark p { font-size:9.5px; letter-spacing:.24em; }
-    #controls { top:92px; left:12px; right:12px; gap:14px; padding:9px 13px; justify-content:center; }
+    #wordmark { top:10px; left:12px; right:12px; padding:8px 12px; text-align:center; }
+    #wordmark h1 { font-size:16px; letter-spacing:.22em; white-space:nowrap; }
+    #wordmark p { font-size:9px; letter-spacing:.24em; }
+    #controls { top:80px; left:12px; right:12px; gap:14px; padding:8px 12px; justify-content:center; }
     #controls .tbtn { font-size:10.5px; letter-spacing:.16em; }
     #hint { display:none; }
     #selector { top:auto; bottom:12px; right:12px; left:12px; transform:none; width:auto;
@@ -151,9 +151,9 @@
     #selector .group-label { margin:8px 0 5px; }
     #detail { width:min(430px, 94vw); padding:104px 64px 30px 22px; }
     #fitName { display:none; }
-    #thumbRow { bottom:calc(min(36vh, 320px) + 22px); padding:8px 10px; gap:8px; }
-    #thumbRow .thumb, #thumbRow .thumb .im { width:52px; }
-    #thumbRow .thumb .im { height:52px; }
+    /* Phone: the selector sheet below already lists every item with
+       tap-to-zoom; the floating thumbnail row only crammed the scene. */
+    #thumbRow { display:none; }
     #clearAll { display:none; }
     #studio { right:12px; bottom:12px; width:min(280px, calc(100vw - 24px)); }
   }
@@ -230,7 +230,7 @@
 
 <aside id="bag"><h3>PREVIEW BAG</h3><div id="bagLines"></div></aside>
 
-<div id="hint" class="glass">D / N mood · R randomize · ← → outfits · Space surfaces · G studio · Click the mannequin to zoom</div>
+<div id="hint" class="glass">Hover him to travel · Click a part to zoom · D/N mood · R random · G studio</div>
 <div id="veil">DIGITAL ALCHEMY</div>
 <div id="ctxlost"><div>The display lost its connection.<br /><br /><button class="tbtn" onclick="location.reload()">Reload</button></div></div>
 

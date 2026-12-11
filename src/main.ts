@@ -16,7 +16,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const params = new URLSearchParams(location.search);
 
 // ---------- Studio settings (localStorage) ----------
-const DEFAULTS: StudioSettings = { itemBrightness: 1, itemContrast: 1, sceneGrade: 0.5, wordmarkSize: 28, glint: 0.6 };
+const DEFAULTS: StudioSettings = { itemBrightness: 1, itemContrast: 1, sceneGrade: 0.5, wordmarkSize: 20, glint: 0.6 };
 function loadStudio(): StudioSettings {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('da-studio') || '{}') }; }
   catch { return { ...DEFAULTS }; }
@@ -49,6 +49,11 @@ function plateFor(o: Outfit): { url: string; shaderNight: boolean } {
 }
 
 // ---------- Camera direction ----------
+// Manifest focus points are image space, y DOWN (0 = top). The renderer's
+// camera works in the shader's flipped space (samplePlate flips Y), so
+// every focus handed to glideTo must be Y-flipped or the camera travels
+// to the wrong end of the body.
+const focusPt = (f: [number, number]): [number, number] => [f[0], 1 - f[1]];
 // On an outfit change, glide toward the part that changed most (top first,
 // then jewelry, shoes, pants), hold a beat, then settle back to the
 // full-body rest frame. A sequence token cancels stale settle-backs.
@@ -64,7 +69,7 @@ function changedItemFocus(prev: Outfit | undefined, next: Outfit): [number, numb
 }
 function glideToChangedPart(prev: Outfit | undefined, next: Outfit) {
   const seq = ++camSeq;
-  renderer.glideTo(changedItemFocus(prev, next), 1.45, 800);
+  renderer.glideTo(focusPt(changedItemFocus(prev, next)), 2.0, 800);
   window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(850); }, 1150);
 }
 
@@ -100,7 +105,7 @@ async function openDetail(item: Item) {
   }
   // Deep zoom: a smooth push into the item's exact body part, ending on it
   // as the macro close-up fills the screen (Genevieve's detail move).
-  renderer.glideTo(item.focus, item.closeup ? 2.4 : 2.9, 1000);
+  renderer.glideTo(focusPt(item.focus), item.closeup ? 2.4 : 2.9, 1000);
   renderer.zoomInDetail();
   $('dSlot').textContent = item.slot;
   $('dName').textContent = item.name;
@@ -146,8 +151,9 @@ function renderSelector() {
     b.innerHTML = `${item.name.length > 42 ? item.name.slice(0, 42) + '…' : item.name} ${item.price ? `<span class="price">${item.price}</span>` : ''}`;
     b.title = item.name;
     b.onclick = () => void openDetail(item);
-    // Hovering an item eases the camera to that part of the mannequin.
-    b.onmouseenter = () => { if (!detailItem) { camSeq++; renderer.glideTo(item.focus, 1.55, 750); } };
+    // Hovering an item travels the camera decisively TO that part of the
+    // mannequin: 2.0x centered on the item's focus point.
+    b.onmouseenter = () => { if (!detailItem) { camSeq++; renderer.glideTo(focusPt(item.focus), 2.0, 800); } };
     b.onmouseleave = () => { if (!detailItem) { const seq = ++camSeq; window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(800); }, 60); } };
     items.appendChild(b);
   }
@@ -165,7 +171,7 @@ function renderThumbs() {
     b.innerHTML = `<span class="im" style="background-image:url('${img}')"></span><span class="cap">${item.slot}</span>`;
     b.title = item.name;
     b.onclick = () => void openDetail(item);
-    b.onmouseenter = () => { if (!detailItem) { camSeq++; renderer.glideTo(item.focus, 1.55, 750); } };
+    b.onmouseenter = () => { if (!detailItem) { camSeq++; renderer.glideTo(focusPt(item.focus), 2.0, 800); } };
     b.onmouseleave = () => { if (!detailItem) { const seq = ++camSeq; window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(800); }, 60); } };
     row.appendChild(b);
   }
@@ -201,11 +207,70 @@ function cycleItem(dir: number) {
 $('prevItem').onclick = () => cycleItem(-1);
 $('nextItem').onclick = () => cycleItem(1);
 $('addBagBtn').onclick = () => { if (detailItem && !bag.includes(detailItem)) { bag.push(detailItem); renderBag(); } };
-canvas.addEventListener('click', () => {
+// ---------- Canvas region hover / click ----------
+// Map a canvas mouse position back into image space (y down, matching the
+// manifest focus points): inverse of the shader's cover fit — including
+// the portrait scene band — plus the camera. Returns null below the band.
+function canvasToImage(e: MouseEvent): [number, number] | null {
+  const r = canvas.getBoundingClientRect();
+  const uvx = (e.clientX - r.left) / r.width;
+  const uvy = (e.clientY - r.top) / r.height;
+  const ca = r.width / r.height, ia = renderer.imageAspect;
+  let baseYu: [number, number];
+  if (ca < 0.8) {
+    // Portrait band (must match uBandWin in renderer.ts): band top offset
+    // .14, height .49; plate window center .48, span .82 (y-up space)
+    const byDown = (uvy - 0.14) / 0.49;
+    if (byDown < 0 || byDown > 1) return null;
+    const ba = ca / 0.49;
+    const sx = ba > ia ? 1 : ba / ia;
+    baseYu = [0.5 + (uvx - 0.5) * sx, 0.48 + (0.5 - byDown) * 0.82];
+  } else {
+    const sx = ca > ia ? 1 : ca / ia;
+    const sy = ca > ia ? ia / ca : 1;
+    // shader space is Y-up; convert the screen point into it
+    baseYu = [0.5 + (uvx - 0.5) * sx, 0.5 - (uvy - 0.5) * sy];
+  }
+  // undo the camera, then flip back to y-down image space
+  const pYu: [number, number] = [
+    renderer.camCenter[0] + (baseYu[0] - renderer.camCenter[0]) / renderer.camZoom,
+    renderer.camCenter[1] + (baseYu[1] - renderer.camCenter[1]) / renderer.camZoom,
+  ];
+  return [pYu[0], 1 - pYu[1]];
+}
+function nearestItem(p: [number, number] | null, maxDist: number): Item | null {
+  if (!p) return null;
+  let best: Item | null = null, bd = maxDist;
+  for (const item of manifest.outfits[outfitIdx].items) {
+    const d = Math.hypot(item.focus[0] - p[0], item.focus[1] - p[1]);
+    if (d < bd) { bd = d; best = item; }
+  }
+  return best;
+}
+let canvasHoverKey: string | null = null;
+canvas.addEventListener('mousemove', (e) => {
+  if (detailItem || !manifest) return;
+  const item = nearestItem(canvasToImage(e), 0.20);
+  const key = item ? item.key : null;
+  if (key === canvasHoverKey) return;
+  canvasHoverKey = key;
+  if (item) { camSeq++; renderer.glideTo(focusPt(item.focus), 2.0, 800); }
+  else { const seq = ++camSeq; window.setTimeout(() => { if (seq === camSeq && !detailItem && canvasHoverKey === null) renderer.glideHome(800); }, 60); }
+});
+canvas.addEventListener('mouseleave', () => {
+  canvasHoverKey = null;
   if (detailItem) return;
-  // click the mannequin -> zoom the top item of the current fit
+  const seq = ++camSeq;
+  window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(800); }, 60);
+});
+canvas.addEventListener('click', (e) => {
+  if (detailItem) return;
+  // click a region of the mannequin -> deep-zoom that part's item;
+  // clicking empty scene falls back to the fit's top item
+  const hit = nearestItem(canvasToImage(e), 0.24);
   const top = manifest.outfits[outfitIdx].items.find(i => i.slot === 'top') ?? manifest.outfits[outfitIdx].items[0];
-  if (top) void openDetail(top);
+  const target = hit ?? top;
+  if (target) void openDetail(target);
 });
 
 function randomize() {
@@ -301,6 +366,13 @@ async function boot() {
         break;
       }
     }
+  }
+  // ?focus=<slot> — park the camera on one body part (screenshot checks of
+  // the hover-glide framing, e.g. ?focus=shoes lands on the sneakers)
+  const focusParam = params.get('focus');
+  if (focusParam && !detailParam) {
+    const item = manifest.outfits[outfitIdx].items.find(i => i.slot === focusParam);
+    if (item) renderer.glideTo(focusPt(item.focus), 2.0, 800);
   }
   renderBag();
   $('veil').classList.add('gone');
