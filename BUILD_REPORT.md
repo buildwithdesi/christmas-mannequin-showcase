@@ -165,3 +165,26 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   Two bugs found in inspection and fixed before shipping: thumbnail <span>s
   needed display:block (images rendered as slivers), and the detail feather
   initially ghosted the wordmark/hint (raised their z-index above the panel).
+
+### Fix pass (Dec 11, after V2 ship): shoes + head clearance at rest
+- Flaw: on desktop the bottom-center thumbnail row sat on top of the
+  mannequin's shoes, and the top-center fit-name chip overlapped the top of
+  the durag/head. The plate filled the whole 16:9 canvas, so the body touched
+  both canvas edges.
+- Fix (src/renderer.ts only): the shader contain fit now frames the plate
+  inside a safe-area rect (new uSafe uniform). On desktop (>760px wide,
+  matching the CSS phone breakpoint) the insets are: top 88px (clears the
+  fit-name chip), bottom 150px (clears the thumbnail row), right 384px
+  (clears the selector panel), left 0. The area outside the plate is still
+  the blurred mahogany backdrop, so the scene reads as a framed plate in the
+  clear space above the thumbs and left of the panel. Detail close-ups keep
+  the plain full-frame contain fit (macros still fill the screen), and phone
+  portrait gets zero insets (stacked layout unchanged).
+- Verified: scripts/verify.mjs + scripts/screenshot.mjs against the build
+  served under the /christmas-mannequin-showcase/ subpath. Verify: all 7
+  shots (1600x900 day/night/detail/kente, 390x844 day/night/detail) ready,
+  0 errors. Visually confirmed in v2-day-1600.png and v2-night-1600.png:
+  head/durag fully below the chip, Bred 11s fully visible with a clear gap
+  above the thumbnail row, plate right edge clear of the selector panel.
+  (screenshot.mjs logged two 30s "not ready" warnings under CPU throttling
+  on this box; verify.mjs reported ready:true for every state.)

@@ -34,6 +34,7 @@ uniform float uGlint;
 uniform vec2  uMouse;         // uv space, y down
 uniform float uCanvasAspect;
 uniform float uImageAspect;
+uniform vec4  uSafe;          // safe-area insets as canvas fractions: (left, top, right, bottom)
 
 // Contain fit: the WHOLE plate is always in frame at rest (head and shoes
 // never cropped). Returns image-space uv (y down) which may fall outside
@@ -42,6 +43,20 @@ vec2 containUv(vec2 uv){
   float ca = uCanvasAspect, ia = uImageAspect;
   vec2 s = (ca > ia) ? vec2(ia/ca, 1.0) : vec2(1.0, ca/ia);
   return (uv - 0.5*(1.0 - s)) / s;
+}
+// Safe-area contain fit: the plate is contained inside the canvas rect left
+// after the UI safe insets (top fit-name chip, bottom thumbnail row, right
+// selector panel), so at rest the full body sits clear of every overlay.
+// vUv.y runs bottom->top, so the rect's low edge is the BOTTOM inset and
+// its high edge is 1 - TOP inset.
+vec2 framedUv(vec2 uv){
+  vec2 lo = vec2(uSafe.x, uSafe.w);
+  vec2 hi = vec2(1.0 - uSafe.z, 1.0 - uSafe.y);
+  vec2 rect = hi - lo;
+  vec2 p = (uv - lo) / rect; // 0..1 inside the safe rect
+  float ca = uCanvasAspect * rect.x / rect.y, ia = uImageAspect;
+  vec2 s = (ca > ia) ? vec2(ia/ca, 1.0) : vec2(1.0, ca/ia);
+  return (p - 0.5*(1.0 - s)) / s;
 }
 float insideMask(vec2 iuv){
   vec2 d = max(max(-iuv, iuv - 1.0), 0.0);
@@ -78,14 +93,15 @@ vec3 nightGrade(vec3 c, vec2 uv){
 }
 void main(){
   // image space: origin top-left, y down (UNPACK_FLIP_Y is false, so texture v=0 is the image top row)
-  vec2 base = containUv(vUv);
+  vec2 base = framedUv(vUv);
   // camera: glide/zoom around the focus point in image space
   vec2 iuv = uCamCenter + (base - uCamCenter) / uCamZoom;
   vec3 a = samplePlate(uTexA, iuv);
   vec3 b = samplePlate(uTexB, iuv);
   vec3 col = mix(a, b, uMix);
-  // close-up crossfade (close-up shown full-frame, contain fit, no camera)
-  vec3 det = samplePlate(uTexDetail, base);
+  // close-up crossfade (close-up shown full-frame, plain contain fit, no
+  // safe insets and no camera: macros still fill the whole screen)
+  vec3 det = samplePlate(uTexDetail, containUv(vUv));
   col = mix(col, det, uDetailMix);
   // studio tuning
   col = (col - 0.5) * uContrast + 0.5;
@@ -290,6 +306,17 @@ export class Renderer {
     gl.uniform2f(this.loc('uMouse'), this.mouse[0], this.mouse[1]);
     gl.uniform1f(this.loc('uCanvasAspect'), w / h);
     gl.uniform1f(this.loc('uImageAspect'), this.imageAspect);
+    // Safe-area insets (CSS px -> canvas fractions) so the resting plate
+    // clears the fixed UI: fit-name chip on top (~88px), the bottom-center
+    // thumbnail row (~150px), and the right selector panel (~384px).
+    // Phone portrait (<=760px, the CSS breakpoint) keeps the stacked
+    // layout's full-frame framing: no insets.
+    const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
+    if (cw > 760 && cw > 0 && ch > 0) {
+      gl.uniform4f(this.loc('uSafe'), 0, 88 / ch, 384 / cw, 150 / ch);
+    } else {
+      gl.uniform4f(this.loc('uSafe'), 0, 0, 0, 0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
