@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Digital Alchemy — Christmas Showcase</title>
+<style>
+  :root { --ink:#f4efe6; --ink-dim:rgba(244,239,230,.62); --panel:rgba(12,10,8,.55); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:#0d0b09; overflow:hidden; }
+  body { font-family: Georgia, 'Times New Roman', serif; color:var(--ink); }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:pointer; }
+  #veil { position:fixed; inset:0; background:#0d0b09; display:flex; align-items:center; justify-content:center;
+          letter-spacing:.35em; font-size:13px; color:var(--ink-dim); z-index:40; transition:opacity .6s ease; }
+  #veil.gone { opacity:0; pointer-events:none; }
+  #wordmark { position:fixed; top:28px; left:34px; z-index:10; pointer-events:none; }
+  #wordmark h1 { font-weight:400; letter-spacing:.28em; font-size:28px; text-shadow:0 1px 14px rgba(0,0,0,.45); }
+  #wordmark p { margin-top:6px; font-size:12px; letter-spacing:.32em; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; }
+  #controls { position:fixed; top:30px; right:34px; z-index:10; display:flex; gap:26px; align-items:baseline;
+              font-family:Helvetica,Arial,sans-serif; }
+  .tbtn { background:none; border:none; color:var(--ink); font:inherit; font-size:12px; letter-spacing:.24em;
+          cursor:pointer; text-transform:uppercase; text-shadow:0 1px 10px rgba(0,0,0,.5); padding:2px 0; }
+  .tbtn:hover { color:#e8c877; }
+  .tbtn.active { color:#e8c877; }
+  #bagCount { color:#e8c877; }
+  #selector { position:fixed; right:34px; top:50%; transform:translateY(-50%); z-index:10; text-align:right;
+              font-family:Helvetica,Arial,sans-serif; max-width:300px; }
+  #selector .group-label { font-size:11px; letter-spacing:.3em; color:var(--ink-dim); text-transform:uppercase; margin:18px 0 8px; }
+  #selector .opt { display:block; width:100%; background:none; border:none; color:var(--ink); cursor:pointer;
+                   text-align:right; font:inherit; font-size:14px; letter-spacing:.08em; padding:3px 0;
+                   text-shadow:0 1px 10px rgba(0,0,0,.55); }
+  #selector .opt:hover { color:#e8c877; }
+  #selector .opt.active { color:#e8c877; font-style:italic; font-family:Georgia,serif; font-size:16px; }
+  #selector .item { font-size:12px; color:var(--ink-dim); padding:2px 0; }
+  #selector .item:hover { color:var(--ink); }
+  #selector .item .price { color:#e8c877; }
+  #hint { position:fixed; left:34px; bottom:26px; z-index:10; font-family:Helvetica,Arial,sans-serif;
+          font-size:11px; letter-spacing:.22em; color:var(--ink-dim); text-transform:uppercase; }
+  #detail { position:fixed; left:0; top:0; height:100%; width:min(400px, 88vw); z-index:20; padding:110px 40px 40px;
+            background:var(--panel); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            -webkit-mask-image: linear-gradient(to right, black 78%, transparent);
+            mask-image: linear-gradient(to right, black 78%, transparent);
+            transform:translateX(-30px); opacity:0; pointer-events:none; transition:all .45s ease; }
+  #detail.open { transform:none; opacity:1; pointer-events:auto; }
+  #detail .slot { font-family:Helvetica,Arial,sans-serif; font-size:11px; letter-spacing:.3em; color:#e8c877; text-transform:uppercase; }
+  #detail h2 { font-weight:400; font-size:27px; line-height:1.25; margin:14px 0 10px; }
+  #detail .price { font-size:21px; color:#e8c877; }
+  #detail .note { margin-top:8px; font-size:13px; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; line-height:1.5; }
+  #detail a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+  #detail .actions { margin-top:28px; display:flex; gap:24px; font-family:Helvetica,Arial,sans-serif; }
+  #splitLabels { position:fixed; left:12px; top:0; height:100%; z-index:15; display:none; flex-direction:column;
+                 justify-content:space-around; font-family:Helvetica,Arial,sans-serif; font-size:11px;
+                 letter-spacing:.3em; color:var(--ink); text-transform:uppercase; text-shadow:0 1px 8px rgba(0,0,0,.7); }
+  #splitLabels.on { display:flex; }
+  #studio { position:fixed; right:34px; bottom:26px; z-index:30; width:270px; padding:18px 20px;
+            background:rgba(12,10,8,.78); backdrop-filter:blur(14px); font-family:Helvetica,Arial,sans-serif;
+            display:none; }
+  #studio.open { display:block; }
+  #studio h3 { font-size:11px; letter-spacing:.3em; font-weight:400; color:#e8c877; margin-bottom:12px; }
+  #studio label { display:block; font-size:11px; letter-spacing:.14em; color:var(--ink-dim); margin:10px 0 4px; text-transform:uppercase; }
+  #studio input[type=range] { width:100%; accent-color:#e8c877; }
+  #studio .row { display:flex; gap:18px; margin-top:14px; }
+  #bag { position:fixed; right:0; top:0; height:100%; width:min(360px,88vw); z-index:25; padding:100px 34px 34px;
+         background:rgba(12,10,8,.82); backdrop-filter:blur(16px); transform:translateX(105%); transition:transform .4s ease;
+         font-family:Helvetica,Arial,sans-serif; }
+  #bag.open { transform:none; }
+  #bag h3 { font-family:Georgia,serif; font-weight:400; letter-spacing:.24em; font-size:17px; margin-bottom:18px; }
+  #bag .line { font-size:13px; line-height:1.6; color:var(--ink); }
+  #bag .line span { color:#e8c877; float:right; }
+  #bag .empty { color:var(--ink-dim); font-size:13px; }
+  #ctxlost { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+             background:rgba(10,8,6,.92); font-size:15px; letter-spacing:.1em; text-align:center; }
+  @media (max-width:760px){ #selector{ display:none; } #wordmark h1{ font-size:19px; } }
+</style>
+  <script type="module" crossorigin src="/assets/index-DYSEiuyd.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="wordmark">
+  <h1 id="wordmarkText">DIGITAL ALCHEMY</h1>
+  <p>CHRISTMAS SHOWCASE — MIX &amp; MATCH</p>
+</div>
+
+<div id="controls">
+  <button class="tbtn" id="moodBtn">Night</button>
+  <button class="tbtn" id="randomBtn">⚄ Randomize</button>
+  <button class="tbtn" id="clearBtn">Clear</button>
+  <button class="tbtn" id="bagBtn">Bag <span id="bagCount"></span></button>
+</div>
+
+<nav id="selector">
+  <div class="group-label">Outfit</div>
+  <div id="outfitList"></div>
+  <div class="group-label">In this fit — click to zoom</div>
+  <div id="itemList"></div>
+</nav>
+
+<aside id="detail">
+  <div class="slot" id="dSlot"></div>
+  <h2 id="dName"></h2>
+  <div class="price" id="dPrice"></div>
+  <div class="note" id="dNote"></div>
+  <div class="note" id="dLink"></div>
+  <div class="actions">
+    <button class="tbtn" id="addBagBtn">Add to bag</button>
+    <button class="tbtn" id="backBtn">← Back (Esc)</button>
+  </div>
+</aside>
+
+<div id="splitLabels"><span>Plate</span><span>Shadow</span><span>Grade</span><span>Final</span></div>
+
+<aside id="studio">
+  <h3>STUDIO — G</h3>
+  <label>Item brightness <span id="vBrightness"></span></label>
+  <input type="range" id="sBrightness" min="0.5" max="1.5" step="0.01" />
+  <label>Item contrast <span id="vContrast"></span></label>
+  <input type="range" id="sContrast" min="0.5" max="1.5" step="0.01" />
+  <label>Scene grade <span id="vGrade"></span></label>
+  <input type="range" id="sGrade" min="0" max="1" step="0.01" />
+  <label>Hover glint <span id="vGlint"></span></label>
+  <input type="range" id="sGlint" min="0" max="1" step="0.01" />
+  <label>Wordmark size <span id="vWordmark"></span></label>
+  <input type="range" id="sWordmark" min="16" max="44" step="1" />
+  <div class="row">
+    <button class="tbtn" id="studioReset">Reset</button>
+    <button class="tbtn" id="studioCopy">Copy JSON</button>
+  </div>
+</aside>
+
+<aside id="bag"><h3>PREVIEW BAG</h3><div id="bagLines"></div></aside>
+
+<div id="hint">D / N mood · R randomize · ← → outfits · Space surfaces · G studio · Click the mannequin to zoom</div>
+<div id="veil">DIGITAL ALCHEMY</div>
+<div id="ctxlost"><div>The display lost its connection.<br /><br /><button class="tbtn" onclick="location.reload()">Reload</button></div></div>
+
+</body>
+</html>
