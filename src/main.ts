@@ -48,10 +48,32 @@ function plateFor(o: Outfit): { url: string; shaderNight: boolean } {
   return { url: o.plates.day, shaderNight: false };
 }
 
+// ---------- Camera direction ----------
+// On an outfit change, glide toward the part that changed most (top first,
+// then jewelry, shoes, pants), hold a beat, then settle back to the
+// full-body rest frame. A sequence token cancels stale settle-backs.
+let camSeq = 0;
+function changedItemFocus(prev: Outfit | undefined, next: Outfit): [number, number] {
+  if (!prev) return next.items.find(i => i.slot === 'top')?.focus ?? [0.5, 0.4];
+  for (const slot of ['top', 'jewelry', 'shoes', 'pants']) {
+    const a = prev.items.find(i => i.slot === slot);
+    const b = next.items.find(i => i.slot === slot);
+    if (b && (!a || a.key !== b.key)) return b.focus;
+  }
+  return next.items.find(i => i.slot === 'top')?.focus ?? [0.5, 0.4];
+}
+function glideToChangedPart(prev: Outfit | undefined, next: Outfit) {
+  const seq = ++camSeq;
+  renderer.glideTo(changedItemFocus(prev, next), 1.45, 800);
+  window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(850); }, 1150);
+}
+
 async function applyOutfit(idx: number) {
+  const prev = manifest ? manifest.outfits[outfitIdx] : undefined;
   outfitIdx = ((idx % manifest.outfits.length) + manifest.outfits.length) % manifest.outfits.length;
   const o = manifest.outfits[outfitIdx];
   const { url, shaderNight } = plateFor(o);
+  if (prev && prev !== o && !detailItem) glideToChangedPart(prev, o);
   await renderer.showPlate(url);
   renderer.setNight(shaderNight);
   renderSelector();
@@ -69,25 +91,36 @@ async function applyMood(m: 'day' | 'night') {
 
 async function openDetail(item: Item) {
   detailItem = item;
-  renderer.zoomCenter = item.focus;
+  camSeq++; // detail owns the camera now; cancel any pending settle-back
   if (item.closeup) {
     renderer.texDetail = await renderer.loadTexture(item.closeup);
   } else {
     renderer.texDetail = null; // zoom into the live plate stack instead
   }
+  // Deep zoom: a smooth push into the item's exact body part, ending on it
+  // as the macro close-up fills the screen (Genevieve's detail move).
+  renderer.glideTo(item.focus, item.closeup ? 2.4 : 2.9, 1000);
   renderer.zoomInDetail();
   $('dSlot').textContent = item.slot;
   $('dName').textContent = item.name;
-  $('dPrice').textContent = item.price ?? '';
-  $('dNote').textContent = item.priceNote;
+  $('dNote').textContent = `From ${manifest.outfits[outfitIdx].label}`;
+  $('dSpecSlot').textContent = item.slot;
+  $('dSpecPrice').textContent = item.price ?? '—';
+  $('dSpecSource').textContent = item.priceNote;
   $('dLink').innerHTML = item.link ? `<a href="${item.link}" target="_blank" rel="noopener">See the real product ↗</a>` : '';
+  $('fitName').textContent = item.name;
   $('detail').classList.add('open');
+  syncThumbActive();
 }
 
 function closeDetail() {
+  if (!detailItem) { $('detail').classList.remove('open'); return; }
   detailItem = null;
   renderer.zoomOutDetail();
+  renderer.glideHome(850);
+  $('fitName').textContent = manifest.outfits[outfitIdx].label;
   $('detail').classList.remove('open');
+  syncThumbActive();
 }
 
 // ---------- Selector UI ----------
@@ -101,6 +134,8 @@ function renderSelector() {
     b.onclick = () => { lastOutfitIdx = i; void applyOutfit(i); };
     list.appendChild(b);
   });
+  if (!detailItem) $('fitName').textContent = manifest.outfits[outfitIdx].label;
+  renderThumbs();
   const items = $('itemList');
   items.innerHTML = '';
   for (const item of manifest.outfits[outfitIdx].items) {
@@ -109,8 +144,34 @@ function renderSelector() {
     b.innerHTML = `${item.name.length > 42 ? item.name.slice(0, 42) + '…' : item.name} ${item.price ? `<span class="price">${item.price}</span>` : ''}`;
     b.title = item.name;
     b.onclick = () => void openDetail(item);
+    // Hovering an item eases the camera to that part of the mannequin.
+    b.onmouseenter = () => { if (!detailItem) { camSeq++; renderer.glideTo(item.focus, 1.55, 750); } };
+    b.onmouseleave = () => { if (!detailItem) { const seq = ++camSeq; window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(800); }, 60); } };
     items.appendChild(b);
   }
+}
+
+// ---------- Bottom thumbnail row ----------
+function renderThumbs() {
+  const row = $('thumbRow');
+  row.innerHTML = '';
+  const outfit = manifest.outfits[outfitIdx];
+  for (const item of outfit.items) {
+    const b = document.createElement('button');
+    b.className = 'thumb' + (detailItem === item ? ' active' : '');
+    const img = item.closeup ?? outfit.plates.day;
+    b.innerHTML = `<span class="im" style="background-image:url('${img}')"></span><span class="cap">${item.slot}</span>`;
+    b.title = item.name;
+    b.onclick = () => void openDetail(item);
+    b.onmouseenter = () => { if (!detailItem) { camSeq++; renderer.glideTo(item.focus, 1.55, 750); } };
+    b.onmouseleave = () => { if (!detailItem) { const seq = ++camSeq; window.setTimeout(() => { if (seq === camSeq && !detailItem) renderer.glideHome(800); }, 60); } };
+    row.appendChild(b);
+  }
+}
+function syncThumbActive() {
+  const row = $('thumbRow');
+  const outfit = manifest.outfits[outfitIdx];
+  [...row.children].forEach((el, i) => el.classList.toggle('active', detailItem === outfit.items[i]));
 }
 
 // ---------- Bag ----------
@@ -128,6 +189,15 @@ $('randomBtn').onclick = () => randomize();
 $('clearBtn').onclick = () => { void applyOutfit(0); };
 $('bagBtn').onclick = () => $('bag').classList.toggle('open');
 $('backBtn').onclick = () => closeDetail();
+$('clearAll').onclick = () => { closeDetail(); void applyOutfit(0); };
+function cycleItem(dir: number) {
+  if (!detailItem) return;
+  const items = manifest.outfits[outfitIdx].items;
+  const i = items.indexOf(detailItem);
+  void openDetail(items[((i + dir) % items.length + items.length) % items.length]);
+}
+$('prevItem').onclick = () => cycleItem(-1);
+$('nextItem').onclick = () => cycleItem(1);
 $('addBagBtn').onclick = () => { if (detailItem && !bag.includes(detailItem)) { bag.push(detailItem); renderBag(); } };
 canvas.addEventListener('click', () => {
   if (detailItem) return;
@@ -211,8 +281,13 @@ async function boot() {
   syncStudioUI();
   await applyMood(mood);
   await applyOutfit(outfitIdx);
-  // lazy-load night plates after first paint
-  for (const o of manifest.outfits) if (o.plates.night) void renderer.loadTexture(o.plates.night).catch(() => {});
+  // Preload EVERY plate and close-up after first paint, so outfit switches
+  // and zooms never flash, stall, or wait on the network.
+  for (const o of manifest.outfits) {
+    void renderer.loadTexture(o.plates.day).catch(() => {});
+    if (o.plates.night) void renderer.loadTexture(o.plates.night).catch(() => {});
+    for (const item of o.items) if (item.closeup) void renderer.loadTexture(item.closeup).catch(() => {});
+  }
 
   const detailParam = params.get('detail');
   if (detailParam) {

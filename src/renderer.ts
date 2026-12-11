@@ -23,8 +23,8 @@ uniform sampler2D uTexB;      // incoming plate (crossfade target)
 uniform sampler2D uTexDetail; // close-up texture
 uniform float uMix;           // plate crossfade 0..1
 uniform float uDetailMix;     // scene -> close-up 0..1
-uniform float uZoom;          // plate zoom amount 0..1 (when detail has no close-up)
-uniform vec2  uZoomCenter;    // image-space focus point (uv, y down)
+uniform vec2  uCamCenter;     // camera focus point, image space (uv, y down)
+uniform float uCamZoom;       // camera zoom: 1 = full plate at rest, >1 = glided in
 uniform float uNight;         // shader night grade 0..1
 uniform float uSplit;         // surface split view 0..1
 uniform float uBrightness;
@@ -35,11 +35,29 @@ uniform vec2  uMouse;         // uv space, y down
 uniform float uCanvasAspect;
 uniform float uImageAspect;
 
-vec2 coverUv(vec2 uv){
+// Contain fit: the WHOLE plate is always in frame at rest (head and shoes
+// never cropped). Returns image-space uv (y down) which may fall outside
+// 0..1; that outside area is painted with the backdrop fill below.
+vec2 containUv(vec2 uv){
   float ca = uCanvasAspect, ia = uImageAspect;
-  vec2 s = vec2(1.0);
-  if (ca > ia) { s = vec2(1.0, ia/ca); } else { s = vec2(ca/ia, 1.0); }
-  return (uv - 0.5) * s + 0.5;
+  vec2 s = (ca > ia) ? vec2(ia/ca, 1.0) : vec2(1.0, ca/ia);
+  return (uv - 0.5*(1.0 - s)) / s;
+}
+float insideMask(vec2 iuv){
+  vec2 d = max(max(-iuv, iuv - 1.0), 0.0);
+  return 1.0 - smoothstep(0.0, 0.003, max(d.x, d.y));
+}
+// Elegant backdrop: the plate's own edges, heavily blurred via mip LOD,
+// darkened and warmed toward deep mahogany.
+vec3 backdrop(sampler2D tex, vec2 iuv){
+  vec2 c = clamp(iuv, 0.0, 1.0);
+  vec3 b = textureLod(tex, vec2(c.x, 1.0 - c.y), 6.0).rgb;
+  b = mix(b, vec3(0.145, 0.09, 0.055), 0.45); // mahogany wash
+  return b * 0.5;
+}
+vec3 samplePlate(sampler2D tex, vec2 iuv){
+  vec3 inCol = texture(tex, vec2(iuv.x, 1.0 - iuv.y)).rgb;
+  return mix(backdrop(tex, iuv), inCol, insideMask(iuv));
 }
 vec3 grade(vec3 c){
   // gentle editorial grade: saturation + slight warmth, amount = uGrade
@@ -60,14 +78,14 @@ vec3 nightGrade(vec3 c, vec2 uv){
 }
 void main(){
   // image space: origin top-left, y down (UNPACK_FLIP_Y is false, so texture v=0 is the image top row)
-  vec2 tuv = vec2(coverUv(vUv).x, 1.0 - coverUv(vUv).y);
-  // plate zoom (detail fallback: zoom into the plate itself); uZoomCenter is in image space (y down)
-  vec2 zuv = uZoomCenter + (tuv - uZoomCenter) / (1.0 + uZoom*2.2);
-  vec3 a = texture(uTexA, zuv).rgb;
-  vec3 b = texture(uTexB, zuv).rgb;
+  vec2 base = containUv(vUv);
+  // camera: glide/zoom around the focus point in image space
+  vec2 iuv = uCamCenter + (base - uCamCenter) / uCamZoom;
+  vec3 a = samplePlate(uTexA, iuv);
+  vec3 b = samplePlate(uTexB, iuv);
   vec3 col = mix(a, b, uMix);
-  // close-up crossfade
-  vec3 det = texture(uTexDetail, tuv).rgb;
+  // close-up crossfade (close-up shown full-frame, contain fit, no camera)
+  vec3 det = samplePlate(uTexDetail, base);
   col = mix(col, det, uDetailMix);
   // studio tuning
   col = (col - 0.5) * uContrast + 0.5;
@@ -85,9 +103,9 @@ void main(){
   if (uSplit > 0.5) {
     float band = floor((1.0 - vUv.y) * 4.0); // band 0 at top, matches the on-screen labels
     vec3 raw = mix(a, b, uMix);
-    if (band < 0.5)      col = raw;                                        // plate
-    else if (band < 1.5) col = vec3(dot(raw, vec3(0.299,0.587,0.114))) * vec3(0.9,0.95,1.1); // shadow/luma
-    else if (band < 2.5) col = grade((raw-0.5)*uContrast+0.5) * uBrightness; // grade
+    if (band < 0.5)      col = raw;                                        // photograph
+    else if (band < 1.5) col = vec3(dot(raw, vec3(0.299,0.587,0.114))) * vec3(0.9,0.95,1.1); // normals (luma)
+    else if (band < 2.5) col = grade((raw-0.5)*uContrast+0.5) * uBrightness; // depth (grade pass)
     // band 3 = final (already computed)
     col = mix(col, col, 1.0);
     float line = smoothstep(0.0,0.004,abs(fract(vUv.y*4.0)-0.0)) ;
@@ -107,8 +125,8 @@ export class Renderer {
   texDetail: WebGLTexture | null = null;
   mixFactor = 0;
   detailMix = 0;
-  zoom = 0;
-  zoomCenter: [number, number] = [0.5, 0.4];
+  camCenter: [number, number] = [0.5, 0.5];
+  camZoom = 1;
   night = 0;
   split = false;
   mouse: [number, number] = [0.5, 0.5];
@@ -182,7 +200,7 @@ export class Renderer {
     return p;
   }
 
-  /** Crossfade to a new plate over ~240ms. */
+  /** Crossfade to a new plate over ~700ms, timed to ride with the camera glide. */
   async showPlate(url: string) {
     const tex = await this.loadTexture(url);
     if (!this.texA) { this.texA = tex; this.texB = tex; this.mixFactor = 0; return; }
@@ -190,7 +208,7 @@ export class Renderer {
     this.texA = this.currentPlateTexture();
     this.texB = tex;
     this.mixFactor = 0;
-    this.animateUniform('mix', 240);
+    this.animateUniform('mix', 700);
   }
 
   private currentPlateTexture(): WebGLTexture | null {
@@ -198,24 +216,47 @@ export class Renderer {
   }
 
   private anims = new Map<string, { from: number; to: number; start: number; dur: number }>();
-  private animateUniform(key: 'mix' | 'detail' | 'zoom' | 'night', dur: number, to = 1) {
-    const cur = key === 'mix' ? this.mixFactor : key === 'detail' ? this.detailMix : key === 'zoom' ? this.zoom : this.night;
+  private animateUniform(key: 'mix' | 'detail' | 'night', dur: number, to = 1) {
+    const cur = key === 'mix' ? this.mixFactor : key === 'detail' ? this.detailMix : this.night;
     this.anims.set(key, { from: cur, to, start: performance.now(), dur });
   }
-  zoomInDetail() { this.animateUniform('detail', 460); this.animateUniform('zoom', 460); }
-  zoomOutDetail() { this.animateUniform('detail', 380, 0); this.animateUniform('zoom', 380, 0); }
-  setNight(on: boolean) { this.animateUniform('night', 400, on ? 1 : 0); }
+  zoomInDetail() { this.animateUniform('detail', 700); }
+  zoomOutDetail() { this.animateUniform('detail', 550, 0); }
+  setNight(on: boolean) { this.animateUniform('night', 500, on ? 1 : 0); }
+
+  // ---------- Camera ----------
+  private camAnim: { fx: number; fy: number; fz: number; tx: number; ty: number; tz: number; start: number; dur: number } | null = null;
+  /** Butter-smooth glide to an image-space focus point (y down) at a zoom level. */
+  glideTo(center: [number, number], zoom: number, dur = 800) {
+    this.camAnim = {
+      fx: this.camCenter[0], fy: this.camCenter[1], fz: this.camZoom,
+      tx: center[0], ty: center[1], tz: zoom,
+      start: performance.now(), dur,
+    };
+  }
+  glideHome(dur = 850) { this.glideTo([0.5, 0.5], 1, dur); }
+  get cameraMoving() { return this.camAnim !== null; }
+
+  private static easeInOutCubic(t: number) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
   private tickAnims(now: number) {
     for (const [key, a] of this.anims) {
       const t = Math.min(1, (now - a.start) / a.dur);
-      const e = 1 - Math.pow(1 - t, 3); // easeOutCubic
+      // crossfades glide in-out with the camera; detail/night use a soft ease-out
+      const e = key === 'mix' ? Renderer.easeInOutCubic(t) : 1 - Math.pow(1 - t, 3);
       const v = a.from + (a.to - a.from) * e;
       if (key === 'mix') this.mixFactor = v;
       else if (key === 'detail') this.detailMix = v;
-      else if (key === 'zoom') this.zoom = v;
       else this.night = v;
       if (t >= 1) this.anims.delete(key);
+    }
+    if (this.camAnim) {
+      const a = this.camAnim;
+      const t = Math.min(1, (now - a.start) / a.dur);
+      const e = Renderer.easeInOutCubic(t);
+      this.camCenter = [a.fx + (a.tx - a.fx) * e, a.fy + (a.ty - a.fy) * e];
+      this.camZoom = a.fz + (a.tz - a.fz) * e;
+      if (t >= 1) this.camAnim = null;
     }
   }
 
@@ -238,8 +279,8 @@ export class Renderer {
     bind(2, this.texDetail ?? this.texA, 'uTexDetail');
     gl.uniform1f(this.loc('uMix'), this.mixFactor);
     gl.uniform1f(this.loc('uDetailMix'), this.detailMix);
-    gl.uniform1f(this.loc('uZoom'), this.texDetail ? 0 : this.zoom);
-    gl.uniform2f(this.loc('uZoomCenter'), this.zoomCenter[0], this.zoomCenter[1]);
+    gl.uniform2f(this.loc('uCamCenter'), this.camCenter[0], this.camCenter[1]);
+    gl.uniform1f(this.loc('uCamZoom'), this.camZoom);
     gl.uniform1f(this.loc('uNight'), this.night);
     gl.uniform1f(this.loc('uSplit'), this.split ? 1 : 0);
     gl.uniform1f(this.loc('uBrightness'), this.settings.itemBrightness);

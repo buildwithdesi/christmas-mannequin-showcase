@@ -5,90 +5,163 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Digital Alchemy — Christmas Showcase</title>
 <style>
-  :root { --ink:#f4efe6; --ink-dim:rgba(244,239,230,.62); --panel:rgba(12,10,8,.55); }
+  :root {
+    --ink:#f7f1e3;
+    --ink-dim:rgba(247,241,227,.88);
+    --gold:#e8c877;
+    /* Deep mahogany / espresso glass: every text surface sits on this so
+       words are fully readable over the bright boutique scene. */
+    --glass:linear-gradient(155deg, rgba(52,29,16,.88), rgba(26,15,9,.92));
+    --glass-border:1px solid rgba(232,200,119,.38);
+    --glass-shadow:0 14px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,238,205,.14), inset 0 -1px 0 rgba(0,0,0,.35);
+    --panel:rgba(26,15,9,.92);
+  }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html,body { height:100%; background:#0d0b09; overflow:hidden; }
+  html,body { height:100%; background:#17100b; overflow:hidden; }
   body { font-family: Georgia, 'Times New Roman', serif; color:var(--ink); }
   #gl { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:pointer; }
-  #veil { position:fixed; inset:0; background:#0d0b09; display:flex; align-items:center; justify-content:center;
+  #veil { position:fixed; inset:0; background:#17100b; display:flex; align-items:center; justify-content:center;
           letter-spacing:.35em; font-size:13px; color:var(--ink-dim); z-index:40; transition:opacity .6s ease; }
   #veil.gone { opacity:0; pointer-events:none; }
-  #wordmark { position:fixed; top:28px; left:34px; z-index:10; pointer-events:none; }
-  #wordmark h1 { font-weight:400; letter-spacing:.28em; font-size:28px; text-shadow:0 1px 14px rgba(0,0,0,.45); }
+  .glass { background:var(--glass); border:var(--glass-border); border-radius:16px;
+           backdrop-filter:blur(18px) saturate(1.25); -webkit-backdrop-filter:blur(18px) saturate(1.25);
+           box-shadow:var(--glass-shadow); }
+  #fitName { position:fixed; top:26px; left:50%; transform:translateX(-50%); z-index:26; padding:10px 20px;
+             font-family:Helvetica,Arial,sans-serif; font-size:12px; letter-spacing:.34em; text-transform:uppercase;
+             color:var(--ink); white-space:nowrap; text-shadow:0 1px 8px rgba(0,0,0,.65); }
+  #wordmark { position:fixed; top:22px; left:24px; z-index:26; pointer-events:none; padding:14px 20px 12px; }
+  #wordmark h1 { font-weight:400; letter-spacing:.28em; font-size:28px; text-shadow:0 1px 10px rgba(0,0,0,.6); }
   #wordmark p { margin-top:6px; font-size:12px; letter-spacing:.32em; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; }
-  #controls { position:fixed; top:30px; right:34px; z-index:10; display:flex; gap:26px; align-items:baseline;
-              font-family:Helvetica,Arial,sans-serif; }
+  #controls { position:fixed; top:22px; right:24px; z-index:10; display:flex; gap:22px; align-items:baseline;
+              font-family:Helvetica,Arial,sans-serif; padding:12px 18px; }
   .tbtn { background:none; border:none; color:var(--ink); font:inherit; font-size:12px; letter-spacing:.24em;
-          cursor:pointer; text-transform:uppercase; text-shadow:0 1px 10px rgba(0,0,0,.5); padding:2px 0; }
-  .tbtn:hover { color:#e8c877; }
-  .tbtn.active { color:#e8c877; }
-  #bagCount { color:#e8c877; }
-  #selector { position:fixed; right:34px; top:50%; transform:translateY(-50%); z-index:10; text-align:right;
-              font-family:Helvetica,Arial,sans-serif; max-width:300px; }
-  #selector .group-label { font-size:11px; letter-spacing:.3em; color:var(--ink-dim); text-transform:uppercase; margin:18px 0 8px; }
+          cursor:pointer; text-transform:uppercase; text-shadow:0 1px 8px rgba(0,0,0,.65); padding:2px 0; }
+  .tbtn:hover { color:var(--gold); }
+  .tbtn.active { color:var(--gold); }
+  #bagCount { color:var(--gold); }
+  #selector { position:fixed; right:24px; top:50%; transform:translateY(-50%); z-index:10; text-align:left;
+              font-family:Helvetica,Arial,sans-serif; width:min(320px, 86vw); padding:18px 20px 14px; }
+  #selector .group-label { font-size:11px; letter-spacing:.3em; color:var(--gold); text-transform:uppercase; margin:14px 0 8px; }
+  #selector .group-label:first-child { margin-top:0; }
   #selector .opt { display:block; width:100%; background:none; border:none; color:var(--ink); cursor:pointer;
-                   text-align:right; font:inherit; font-size:14px; letter-spacing:.08em; padding:3px 0;
-                   text-shadow:0 1px 10px rgba(0,0,0,.55); }
-  #selector .opt:hover { color:#e8c877; }
-  #selector .opt.active { color:#e8c877; font-style:italic; font-family:Georgia,serif; font-size:16px; }
-  #selector .item { font-size:12px; color:var(--ink-dim); padding:2px 0; }
+                   text-align:left; font:inherit; font-size:14px; letter-spacing:.06em; padding:4px 2px;
+                   white-space:normal; overflow-wrap:break-word; border-radius:8px;
+                   text-shadow:0 1px 8px rgba(0,0,0,.65); transition:color .25s ease, background .25s ease; }
+  #selector .opt:hover { color:var(--gold); background:rgba(232,200,119,.08); }
+  #selector .opt.active { color:var(--gold); font-style:italic; font-family:Georgia,serif; font-size:16px; }
+  #selector .item { font-size:12.5px; color:var(--ink-dim); line-height:1.45; }
   #selector .item:hover { color:var(--ink); }
-  #selector .item .price { color:#e8c877; }
-  #hint { position:fixed; left:34px; bottom:26px; z-index:10; font-family:Helvetica,Arial,sans-serif;
-          font-size:11px; letter-spacing:.22em; color:var(--ink-dim); text-transform:uppercase; }
-  #detail { position:fixed; left:0; top:0; height:100%; width:min(400px, 88vw); z-index:20; padding:110px 40px 40px;
-            background:var(--panel); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-            -webkit-mask-image: linear-gradient(to right, black 78%, transparent);
-            mask-image: linear-gradient(to right, black 78%, transparent);
-            transform:translateX(-30px); opacity:0; pointer-events:none; transition:all .45s ease; }
+  #selector .item .price { color:var(--gold); font-weight:600; }
+  #hint { position:fixed; left:24px; bottom:20px; z-index:26; font-family:Helvetica,Arial,sans-serif;
+          font-size:11px; letter-spacing:.2em; color:var(--ink-dim); text-transform:uppercase;
+          padding:10px 16px; max-width:24vw; line-height:1.7; }
+  #detail { position:fixed; left:0; top:0; height:100%; width:min(430px, 92vw); z-index:20;
+            padding:120px 90px 40px 34px; overflow-y:auto;
+            background:linear-gradient(to right, rgba(24,14,8,.96) 52%, rgba(24,14,8,.82) 74%, rgba(24,14,8,0) 100%);
+            border:none; border-radius:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+            transform:translateX(-30px); opacity:0; pointer-events:none; transition:all .55s cubic-bezier(.22,.9,.28,1); }
   #detail.open { transform:none; opacity:1; pointer-events:auto; }
-  #detail .slot { font-family:Helvetica,Arial,sans-serif; font-size:11px; letter-spacing:.3em; color:#e8c877; text-transform:uppercase; }
-  #detail h2 { font-weight:400; font-size:27px; line-height:1.25; margin:14px 0 10px; }
-  #detail .price { font-size:21px; color:#e8c877; }
-  #detail .note { margin-top:8px; font-size:13px; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; line-height:1.5; }
+  #detail .specs { margin-top:20px; font-family:Helvetica,Arial,sans-serif; }
+  #detail .spec { display:flex; justify-content:space-between; gap:18px; padding:8px 0;
+                  border-top:1px solid rgba(232,200,119,.22); font-size:12.5px; }
+  #detail .spec span { letter-spacing:.26em; text-transform:uppercase; color:var(--gold); font-size:10.5px; padding-top:2px; }
+  #detail .spec b { font-weight:400; color:var(--ink); text-align:right; }
+  #detail .buybtn { background:linear-gradient(160deg, #3a2113, #20120a); color:var(--ink);
+                    border:1px solid rgba(232,200,119,.55); border-radius:12px; padding:13px 22px;
+                    font-family:Helvetica,Arial,sans-serif; font-size:12px; letter-spacing:.26em;
+                    text-transform:uppercase; cursor:pointer; box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,238,205,.18);
+                    transition:all .25s ease; }
+  #detail .buybtn:hover { color:var(--gold); border-color:var(--gold); }
+  #detail .navrow { display:flex; gap:14px; margin-top:18px; }
+  #detail .arrow { width:42px; height:42px; border-radius:50%; background:rgba(24,14,8,.6);
+                   border:1px solid rgba(232,200,119,.4); color:var(--ink); font-size:19px; cursor:pointer;
+                   display:flex; align-items:center; justify-content:center; transition:all .25s ease; }
+  #detail .arrow:hover { color:var(--gold); border-color:var(--gold); }
+  #detail .slot { font-family:Helvetica,Arial,sans-serif; font-size:11px; letter-spacing:.3em; color:var(--gold); text-transform:uppercase; }
+  #detail h2 { font-weight:400; font-size:27px; line-height:1.25; margin:14px 0 10px; text-shadow:0 1px 8px rgba(0,0,0,.6); }
+  #detail .price { font-size:21px; color:var(--gold); }
+  #detail .note { margin-top:8px; font-size:13.5px; color:var(--ink-dim); font-family:Helvetica,Arial,sans-serif; line-height:1.55; }
   #detail a { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
   #detail .actions { margin-top:28px; display:flex; gap:24px; font-family:Helvetica,Arial,sans-serif; }
   #splitLabels { position:fixed; left:12px; top:0; height:100%; z-index:15; display:none; flex-direction:column;
                  justify-content:space-around; font-family:Helvetica,Arial,sans-serif; font-size:11px;
-                 letter-spacing:.3em; color:var(--ink); text-transform:uppercase; text-shadow:0 1px 8px rgba(0,0,0,.7); }
+                 letter-spacing:.3em; color:var(--ink); text-transform:uppercase; }
+  #splitLabels span { background:var(--glass); border:var(--glass-border); border-radius:10px; padding:8px 12px;
+                      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:var(--glass-shadow); }
   #splitLabels.on { display:flex; }
-  #studio { position:fixed; right:34px; bottom:26px; z-index:30; width:270px; padding:18px 20px;
-            background:rgba(12,10,8,.78); backdrop-filter:blur(14px); font-family:Helvetica,Arial,sans-serif;
-            display:none; }
+  #studio { position:fixed; right:24px; bottom:20px; z-index:30; width:280px; padding:18px 20px;
+            font-family:Helvetica,Arial,sans-serif; display:none; }
   #studio.open { display:block; }
-  #studio h3 { font-size:11px; letter-spacing:.3em; font-weight:400; color:#e8c877; margin-bottom:12px; }
+  #studio h3 { font-size:11px; letter-spacing:.3em; font-weight:400; color:var(--gold); margin-bottom:12px; }
   #studio label { display:block; font-size:11px; letter-spacing:.14em; color:var(--ink-dim); margin:10px 0 4px; text-transform:uppercase; }
-  #studio input[type=range] { width:100%; accent-color:#e8c877; }
+  #studio input[type=range] { width:100%; accent-color:var(--gold); }
   #studio .row { display:flex; gap:18px; margin-top:14px; }
-  #bag { position:fixed; right:0; top:0; height:100%; width:min(360px,88vw); z-index:25; padding:100px 34px 34px;
-         background:rgba(12,10,8,.82); backdrop-filter:blur(16px); transform:translateX(105%); transition:transform .4s ease;
+  #bag { position:fixed; right:0; top:0; height:100%; width:min(360px,88vw); z-index:25; padding:100px 30px 34px;
+         background:var(--glass); border-left:var(--glass-border); backdrop-filter:blur(20px) saturate(1.25);
+         -webkit-backdrop-filter:blur(20px) saturate(1.25); box-shadow:-18px 0 50px rgba(0,0,0,.5);
+         transform:translateX(105%); transition:transform .5s cubic-bezier(.22,.9,.28,1);
          font-family:Helvetica,Arial,sans-serif; }
   #bag.open { transform:none; }
   #bag h3 { font-family:Georgia,serif; font-weight:400; letter-spacing:.24em; font-size:17px; margin-bottom:18px; }
   #bag .line { font-size:13px; line-height:1.6; color:var(--ink); }
-  #bag .line span { color:#e8c877; float:right; }
-  #bag .empty { color:var(--ink-dim); font-size:13px; }
+  #bag .line span { color:var(--gold); float:right; }
+  #bag .empty { color:var(--ink-dim); font-size:13px; line-height:1.55; }
   #ctxlost { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
-             background:rgba(10,8,6,.92); font-size:15px; letter-spacing:.1em; text-align:center; }
-  @media (max-width:760px){ #selector{ display:none; } #wordmark h1{ font-size:19px; } }
+             background:rgba(23,16,11,.94); font-size:15px; letter-spacing:.1em; text-align:center; }
+  #thumbRow { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:12;
+              display:flex; gap:10px; padding:10px 12px; align-items:flex-start; }
+  #thumbRow .thumb { width:66px; background:none; border:none; cursor:pointer; padding:0; color:var(--ink-dim);
+                     font-family:Helvetica,Arial,sans-serif; }
+  #thumbRow .thumb .im { display:block; width:66px; height:66px; border-radius:12px; background-size:cover; background-position:center;
+                         border:1px solid rgba(232,200,119,.35); box-shadow:inset 0 1px 0 rgba(255,238,205,.15), 0 8px 22px rgba(0,0,0,.4);
+                         transition:all .25s ease; }
+  #thumbRow .thumb:hover .im, #thumbRow .thumb.active .im { border-color:var(--gold); transform:translateY(-3px); }
+  #thumbRow .thumb .cap { display:block; margin-top:5px; font-size:8.5px; letter-spacing:.14em; text-transform:uppercase;
+                          line-height:1.35; text-align:center; white-space:normal; overflow-wrap:break-word; }
+  #thumbRow .thumb.active .cap { color:var(--gold); }
+  #clearAll { position:fixed; right:24px; bottom:20px; z-index:12; padding:11px 18px; cursor:pointer;
+              font-family:Helvetica,Arial,sans-serif; font-size:11px; letter-spacing:.3em; text-transform:uppercase;
+              color:var(--ink); transition:color .25s ease; }
+  #clearAll:hover { color:var(--gold); }
+  @media (max-width:1250px){ #hint { display:none; } }
+  @media (max-width:760px){
+    #wordmark { top:12px; left:12px; right:12px; padding:10px 14px; text-align:center; }
+    #wordmark h1 { font-size:17px; letter-spacing:.22em; white-space:nowrap; }
+    #wordmark p { font-size:9.5px; letter-spacing:.24em; }
+    #controls { top:92px; left:12px; right:12px; gap:14px; padding:9px 13px; justify-content:center; }
+    #controls .tbtn { font-size:10.5px; letter-spacing:.16em; }
+    #hint { display:none; }
+    #selector { top:auto; bottom:12px; right:12px; left:12px; transform:none; width:auto;
+                max-height:36vh; overflow-y:auto; padding:12px 16px 10px; }
+    #selector .group-label { margin:8px 0 5px; }
+    #detail { width:min(430px, 94vw); padding:104px 64px 30px 22px; }
+    #fitName { display:none; }
+    #thumbRow { bottom:calc(min(36vh, 320px) + 22px); padding:8px 10px; gap:8px; }
+    #thumbRow .thumb, #thumbRow .thumb .im { width:52px; }
+    #thumbRow .thumb .im { height:52px; }
+    #clearAll { display:none; }
+    #studio { right:12px; bottom:12px; width:min(280px, calc(100vw - 24px)); }
+  }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 
-<div id="wordmark">
+<div id="wordmark" class="glass">
   <h1 id="wordmarkText">DIGITAL ALCHEMY</h1>
   <p>CHRISTMAS SHOWCASE — MIX &amp; MATCH</p>
 </div>
 
-<div id="controls">
+<div id="fitName" class="glass"></div>
+
+<div id="controls" class="glass">
   <button class="tbtn" id="moodBtn">Night</button>
   <button class="tbtn" id="randomBtn">⚄ Randomize</button>
   <button class="tbtn" id="clearBtn">Clear</button>
   <button class="tbtn" id="bagBtn">Bag <span id="bagCount"></span></button>
 </div>
 
-<nav id="selector">
+<nav id="selector" class="glass">
   <div class="group-label">Outfit</div>
   <div id="outfitList"></div>
   <div class="group-label">In this fit — click to zoom</div>
@@ -98,18 +171,31 @@
 <aside id="detail">
   <div class="slot" id="dSlot"></div>
   <h2 id="dName"></h2>
-  <div class="price" id="dPrice"></div>
   <div class="note" id="dNote"></div>
-  <div class="note" id="dLink"></div>
+  <div class="specs">
+    <div class="spec"><span>Slot</span><b id="dSpecSlot"></b></div>
+    <div class="spec"><span>Price</span><b id="dSpecPrice"></b></div>
+    <div class="spec"><span>Source</span><b id="dSpecSource"></b></div>
+  </div>
+  <div class="note" id="dLink" style="margin-top:16px"></div>
   <div class="actions">
-    <button class="tbtn" id="addBagBtn">Add to bag</button>
-    <button class="tbtn" id="backBtn">← Back (Esc)</button>
+    <button class="buybtn" id="addBagBtn">Add to bag</button>
+  </div>
+  <div class="actions" style="margin-top:16px">
+    <button class="tbtn" id="backBtn">← Return to scene</button>
+  </div>
+  <div class="navrow">
+    <button class="arrow" id="prevItem" aria-label="Previous item">‹</button>
+    <button class="arrow" id="nextItem" aria-label="Next item">›</button>
   </div>
 </aside>
 
-<div id="splitLabels"><span>Plate</span><span>Shadow</span><span>Grade</span><span>Final</span></div>
+<div id="splitLabels"><span>Photograph</span><span>Normals</span><span>Depth</span><span>Materials</span></div>
 
-<aside id="studio">
+<nav id="thumbRow" class="glass"></nav>
+<button id="clearAll" class="glass">Clear all</button>
+
+<aside id="studio" class="glass">
   <h3>STUDIO — G</h3>
   <label>Item brightness <span id="vBrightness"></span></label>
   <input type="range" id="sBrightness" min="0.5" max="1.5" step="0.01" />
@@ -129,7 +215,7 @@
 
 <aside id="bag"><h3>PREVIEW BAG</h3><div id="bagLines"></div></aside>
 
-<div id="hint">D / N mood · R randomize · ← → outfits · Space surfaces · G studio · Click the mannequin to zoom</div>
+<div id="hint" class="glass">D / N mood · R randomize · ← → outfits · Space surfaces · G studio · Click the mannequin to zoom</div>
 <div id="veil">DIGITAL ALCHEMY</div>
 <div id="ctxlost"><div>The display lost its connection.<br /><br /><button class="tbtn" onclick="location.reload()">Reload</button></div></div>
 

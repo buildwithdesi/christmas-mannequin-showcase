@@ -103,3 +103,65 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
 - The selector sits on the right side of the frame over the scene (the generated plates are full
   scenes, not the base plate's half-blank frame); text uses shadows and stays readable.
 - Item names in the selector truncate past ~42 characters (full name in the tooltip and detail panel).
+
+## V2 upgrade pass — Dec 11, 2026 (readability, full body, dynamic camera, Genevieve layout)
+
+### 1. Text readability
+- Every text surface now sits on deep mahogany/espresso glass: wordmark, top controls,
+  outfit/item selector, hint line, Studio panel, bag drawer, split labels, the new
+  top-center fit name, bottom thumbnail row, and CLEAR ALL chip. Backing is a
+  155deg mahogany gradient (88-92% opacity) with backdrop blur+saturate, a subtle
+  gold border, and a soft shadow + top highlight for the glass-tablet feel.
+- Secondary text opacity raised (.62 -> .88). Detail view follows Genevieve's
+  feathered-panel move instead of a hard box (see layout below), with the wordmark
+  and hint raised above the feather so nothing ghosts or washes out.
+
+### 2. Full body always visible
+- Renderer framing changed from cover-crop to CONTAIN: the whole 16:9 plate is
+  always in frame at rest — head and shoes are never cropped on any screen shape.
+- The area outside the plate is a backdrop fill sampled from the plate's own
+  edges at high mip LOD (heavily blurred), darkened and washed toward mahogany.
+
+### 3. Dynamic camera
+- New shader camera (uCamCenter/uCamZoom) with easeInOutCubic glides, 750-1000ms.
+- Outfit change: 700ms plate crossfade rides a glide to the changed part
+  (slot priority top -> jewelry -> shoes -> pants, using manifest focus coords),
+  holds ~1.15s, then settles back to the full-body rest frame.
+- Hovering an item in the right list or the bottom thumbnail row glides to that
+  item's focus (zoom 1.55); leaving settles home.
+- Clicking an item is now a push that ENDS on the item (zoom 2.4 with close-up,
+  2.9 plate-only, 1000ms) as the macro fades in full-screen. Esc/Return glides home.
+- All plates and close-ups preload after first paint; switches never wait or flash.
+
+### 4. Genevieve KARMELITA layout moves (from her showcase video)
+- Bottom-center thumbnail row is the primary item selector (close-up thumbs,
+  slot captions, gold active state, hover glide, click = deep zoom). The
+  right-side outfit/item list is kept.
+- Product/outfit name in small caps at top-center; wordmark top-left; controls
+  top-right; "CLEAR ALL" small-caps chip bottom-right (hidden on phones, where
+  Clear lives in the controls row).
+- Detail view: full-bleed macro + soft feathered mahogany gradient panel with
+  big serif name, "From <fit>" line, spec rows (Slot / Price / Source — all real
+  manifest data, nothing invented), solid dark ADD TO BAG button, "See the real
+  product" link, "Return to scene" link, and prev/next item arrows.
+- Space split bands relabeled PHOTOGRAPH / NORMALS / DEPTH / MATERIALS.
+- Night mood unchanged in composition (real night plates + shader night grade
+  with flash pool and glint over the mahogany scene).
+
+### 5. Phone pass
+- Selector is no longer hidden on phones: it becomes a bottom glass panel;
+  wordmark goes full-width on its own row with controls centered beneath it;
+  thumbnail row sits above the selector panel. Full body + shoes verified in
+  the 390x844 portrait shots.
+
+### Verification (final build)
+- npm run build: clean (tsc + vite, no errors).
+- Original scripts/screenshot.mjs against the build served under the
+  /christmas-mannequin-showcase/ subpath: all 7 shots, no page errors.
+- New scripts/verify.mjs (same subpath): 1600x900 day/night/detail/kente and
+  390x844 day/night/detail — all ready, 0 console/page errors. Screenshots in
+  screenshots/v2-*.png were visually inspected: full body + shoes in frame at
+  rest on both viewports, all text on glass and readable, no clipping.
+  Two bugs found in inspection and fixed before shipping: thumbnail <span>s
+  needed display:block (images rendered as slivers), and the detail feather
+  initially ghosted the wordmark/hint (raised their z-index above the panel).
