@@ -25,6 +25,7 @@ uniform float uMix;           // plate crossfade 0..1
 uniform float uDetailMix;     // scene -> close-up 0..1
 uniform vec2  uCamCenter;     // camera focus point, image space (uv, y down)
 uniform float uCamZoom;       // camera zoom: 1 = full plate at rest, >1 = glided in
+uniform float uCamRot;        // camera roll during swing transitions (radians, 0 at rest)
 uniform float uNight;         // shader night grade 0..1
 uniform float uSplit;         // surface split view 0..1
 uniform float uBrightness;
@@ -111,8 +112,13 @@ vec3 nightGrade(vec3 c, vec2 uv){
 void main(){
   // image space: origin top-left, y down (UNPACK_FLIP_Y is false, so texture v=0 is the image top row)
   vec2 base = coverUv(vUv);
-  // camera: glide/zoom around the focus point in image space
-  vec2 iuv = uCamCenter + (base - uCamCenter) / uCamZoom;
+  // camera: glide/zoom around the focus point in image space, with a
+  // slight roll while a swing transition is mid-flight (uCamRot is 0 at
+  // rest and at every landing, so focus framing is never disturbed)
+  vec2 cd = base - uCamCenter;
+  float cr = cos(uCamRot), sr = sin(uCamRot);
+  cd = mat2(cr, -sr, sr, cr) * cd;
+  vec2 iuv = uCamCenter + cd / uCamZoom;
   vec3 a = samplePlate(uTexA, iuv);
   vec3 b = samplePlate(uTexB, iuv);
   vec3 col = mix(a, b, uMix);
@@ -160,8 +166,14 @@ export class Renderer {
   detailMix = 0;
   camCenter: [number, number] = [0.5, 0.5];
   camZoom = 1;
+  camRot = 0;
   night = 0;
   split = false;
+  // Portrait scene band (top offset, height, plate window center Y, span
+  // Y). The Durag Studio widens it while active: the back plates are
+  // composed around the head, and the front band would crop them into a
+  // sliver over a field of edge-sampled backdrop.
+  bandWin: [number, number, number, number] = [0.14, 0.49, 0.48, 0.82];
   mouse: [number, number] = [0.5, 0.5];
   settings: StudioSettings = { itemBrightness: 1, itemContrast: 1, sceneGrade: 0.5, wordmarkSize: 28, glint: 0.6 };
   imageAspect = 16 / 9;
@@ -258,19 +270,24 @@ export class Renderer {
   setNight(on: boolean) { this.animateUniform('night', 500, on ? 1 : 0); }
 
   // ---------- Camera ----------
-  private camAnim: { fx: number; fy: number; fz: number; tx: number; ty: number; tz: number; start: number; dur: number } | null = null;
+  private camAnim: { fx: number; fy: number; fz: number; tx: number; ty: number; tz: number; start: number; dur: number; arc: number; rot: number } | null = null;
   /** Butter-smooth glide to a focus point (shader space) at a zoom level.
    *  The shader zooms around camCenter within the cover-fit base window, so
    *  the visible window's center is wc = c + (0.5 - c)/z, NOT c itself.
    *  Solve for the pivot c that centers the window on the focus, clamped so
    *  the window never leaves the plate: a shoes focus lands the feet low
-   *  in frame, fully visible, instead of stopping at the legs. */
-  glideTo(center: [number, number], zoom: number, dur = 800) {
+   *  in frame, fully visible, instead of stopping at the legs.
+   *  The camera has an ARM now: travel arcs instead of sliding straight —
+   *  a lateral sway perpendicular to the travel direction (opts.arc, in
+   *  image-space units) plus an optional roll (opts.rot, radians). Both
+   *  follow sin(pi*t), so they are exactly 0 at departure and landing:
+   *  the arc never disturbs where the camera lands. */
+  glideTo(center: [number, number], zoom: number, dur = 800, opts: { arc?: number; rot?: number } = {}) {
     const cw = this.canvas.clientWidth || 1, ch = this.canvas.clientHeight || 1;
     const ca = cw / ch, ia = this.imageAspect;
-    const portrait = ca < 0.8; // band constants must match render()/main.ts
-    const ba = ca / (portrait ? 0.49 : 1.0);
-    const s: [number, number] = ba > ia ? [1, ia / ba] : [ba / ia, portrait ? 0.82 : 1]; // base window spans
+    const portrait = ca < 0.8; // band constants come from this.bandWin (render + main.ts mirror it)
+    const ba = ca / (portrait ? this.bandWin[1] : 1.0);
+    const s: [number, number] = ba > ia ? [1, ia / ba] : [ba / ia, portrait ? this.bandWin[3] : 1]; // base window spans
     // Landscape rest window is lifted in the shader (coverUv); the solve
     // must pivot around that same shifted center or focus framing drifts.
     const liftY = portrait ? 0 : Math.min(0.030, Math.max(0, 0.5 - s[1] / 2));
@@ -280,11 +297,24 @@ export class Renderer {
       const wc = Math.min(1 - vis / 2, Math.max(vis / 2, f)); // window center, kept in-frame
       return (wc - baseCenter / zoom) / (1 - 1 / zoom); // pivot that puts the window there
     };
+    const tx = solve(center[0], s[0], 0.5);
+    const ty = solve(center[1], s[1], portrait ? this.bandWin[2] : 0.5 - liftY);
+    // Default arm: sway grows with travel distance, kept subtle so hover
+    // glides feel like a steadicam lean, not a detour.
+    const travel = Math.hypot(tx - this.camCenter[0], ty - this.camCenter[1]);
+    const arc = opts.arc ?? Math.min(0.055, Math.max(0.008, travel * 0.22));
     this.camAnim = {
       fx: this.camCenter[0], fy: this.camCenter[1], fz: this.camZoom,
-      tx: solve(center[0], s[0], 0.5), ty: solve(center[1], s[1], portrait ? 0.48 : 0.5 - liftY), tz: zoom,
+      tx, ty, tz: zoom,
       start: performance.now(), dur,
+      arc, rot: opts.rot ?? 0,
     };
+  }
+  /** The big swing: a wide arc + a few degrees of roll, for moves that
+   *  should feel like the camera travelling around the subject — the
+   *  front -> back Durag Studio transition and durag switches. */
+  swingTo(center: [number, number], zoom: number, dur = 950) {
+    this.glideTo(center, zoom, dur, { arc: 0.13, rot: 0.052 });
   }
   glideHome(dur = 850) { this.glideTo([0.5, 0.5], 1, dur); }
   get cameraMoving() { return this.camAnim !== null; }
@@ -306,9 +336,19 @@ export class Renderer {
       const a = this.camAnim;
       const t = Math.min(1, (now - a.start) / a.dur);
       const e = Renderer.easeInOutCubic(t);
-      this.camCenter = [a.fx + (a.tx - a.fx) * e, a.fy + (a.ty - a.fy) * e];
+      // Arm sway: perpendicular to the travel direction, sin(pi*t) so it
+      // eases in and out and is exactly 0 at the landing point.
+      const sway = Math.sin(Math.PI * t);
+      const dx = a.tx - a.fx, dy = a.ty - a.fy;
+      const len = Math.hypot(dx, dy) || 1;
+      const off = a.arc * sway;
+      this.camCenter = [
+        a.fx + dx * e + (-dy / len) * off,
+        a.fy + dy * e + (dx / len) * off,
+      ];
       this.camZoom = a.fz + (a.tz - a.fz) * e;
-      if (t >= 1) this.camAnim = null;
+      this.camRot = a.rot * sway;
+      if (t >= 1) { this.camAnim = null; this.camRot = 0; }
     }
   }
 
@@ -333,6 +373,7 @@ export class Renderer {
     gl.uniform1f(this.loc('uDetailMix'), this.detailMix);
     gl.uniform2f(this.loc('uCamCenter'), this.camCenter[0], this.camCenter[1]);
     gl.uniform1f(this.loc('uCamZoom'), this.camZoom);
+    gl.uniform1f(this.loc('uCamRot'), this.camRot);
     gl.uniform1f(this.loc('uNight'), this.night);
     gl.uniform1f(this.loc('uSplit'), this.split ? 1 : 0);
     gl.uniform1f(this.loc('uBrightness'), this.settings.itemBrightness);
@@ -343,12 +384,12 @@ export class Renderer {
     gl.uniform1f(this.loc('uCanvasAspect'), w / h);
     gl.uniform1f(this.loc('uImageAspect'), this.imageAspect);
     // Portrait phones: scene band below the top chrome, plate window
-    // trimmed so head + shoes clear the bottom selector sheet. Constants
-    // must match BAND_WIN in main.ts (canvasToImage) and glideTo below.
+    // trimmed so head + shoes clear the bottom selector sheet. The band
+    // lives in this.bandWin; main.ts canvasToImage reads the same values.
     const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
     const portrait = ch > 0 && cw / ch < 0.8;
     gl.uniform1f(this.loc('uBand'), portrait ? 0.5 : 1.0);
-    gl.uniform4f(this.loc('uBandWin'), 0.14, 0.49, 0.48, 0.82);
+    gl.uniform4f(this.loc('uBandWin'), this.bandWin[0], this.bandWin[1], this.bandWin[2], this.bandWin[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

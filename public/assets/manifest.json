@@ -273,5 +273,71 @@
    }
   }
  ],
- "subject": "Matte black mannequin, royal blue satin durag, Christmas boutique studio"
+ "subject": "Matte black mannequin, royal blue satin durag tied at the back (knot + single tail down the back), Christmas boutique studio",
+ "headFocus": [
+  0.53,
+  0.21
+ ],
+ "durags": [
+  {
+   "id": "royal",
+   "name": "Royal Blue Satin Durag",
+   "short": "Royal Blue",
+   "plate": "assets/durag_back_royal.jpg",
+   "closeup": "assets/durag_close_royal.jpg",
+   "price": null,
+   "priceNote": "Digital Alchemy custom concept — original design, not on sale yet",
+   "link": null
+  },
+  {
+   "id": "black",
+   "name": "Black Satin Durag",
+   "short": "Black",
+   "plate": "assets/durag_back_black.jpg",
+   "closeup": "assets/durag_close_black.jpg",
+   "price": null,
+   "priceNote": "Digital Alchemy custom concept — original design, not on sale yet",
+   "link": null
+  },
+  {
+   "id": "crimson",
+   "name": "Crimson Red Satin Durag",
+   "short": "Crimson",
+   "plate": "assets/durag_back_crimson.jpg",
+   "closeup": "assets/durag_close_crimson.jpg",
+   "price": null,
+   "priceNote": "Digital Alchemy custom concept — original design, not on sale yet",
+   "link": null
+  },
+  {
+   "id": "gold",
+   "name": "Gold Satin Durag",
+   "short": "Gold",
+   "plate": "assets/durag_back_gold.jpg",
+   "closeup": "assets/durag_close_gold.jpg",
+   "price": null,
+   "priceNote": "Digital Alchemy custom concept — original design, not on sale yet",
+   "link": null
+  },
+  {
+   "id": "kente",
+   "name": "Kente Print Durag",
+   "short": "Kente",
+   "plate": "assets/durag_back_kente.jpg",
+   "closeup": "assets/durag_close_kente.jpg",
+   "price": null,
+   "priceNote": "Digital Alchemy custom concept — original design, not on sale yet",
+   "link": null
+  },
+  {
+   "id": "snow",
+   "name": "White Snow Satin Durag",
+   "short": "Snow White",
+   "plate": "assets/durag_back_snow.jpg",
+   "closeup": "assets/durag_close_snow.jpg",
+   "price": null,
+   "priceNote": "Digital Alchemy custom concept — original design, not on sale yet",
+   "link": null
+  }
+ ]
 }

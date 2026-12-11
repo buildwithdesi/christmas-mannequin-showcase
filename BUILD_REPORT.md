@@ -284,3 +284,58 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   MICROFIX VERIFY OK, all shots ready, 0 errors; visually confirmed
   v4-day-1920.png, v4-night-1920.png, v4-day-1600.png,
   v4-night-1600.png, v4-focus-shoes-1920.png, v4-detail-bred-1920.png.
+
+### Fix pass 4 (Dec 11, from Desi: "the durag is wrong — tails tie at the BACK; make custom durags a slot; give the camera more arm")
+- DURAG CORRECTION (all 7 plates): every wide plate was re-edited with
+  Nano Banana 3 (gemini-nano-banana-3, plate as reference). The two long
+  royal-blue tails that hung down the chest are GONE on all 7: the durag
+  is now a clean satin cap + forehead band, tied at the back, at most a
+  hint of blue at the nape from the front. All 7 accepted on the first
+  try after visual comparison — outfits, patterns, jewelry, shoes, rooms
+  and compositions preserved (base, wedem, kente, cardigan, da day +
+  wedem, kente night). The fixed plates replaced the old files in place
+  (same manifest paths).
+- NEW DURAG STUDIO: a 5th thumbnail (DURAG) joins the selector row, and
+  clicking his head (or the thumb) enters the studio; hovering either
+  glides the camera up to his head. The studio is a BACK three-quarter
+  scene on the Three Kings fit — knot at the back, ONE wide flat tail
+  down the back with a blunt straight-cut end, gold clasp at the nape.
+  Six durags, all Digital Alchemy custom concepts (no prices, no store
+  links — the detail panel says "Digital Alchemy custom concept —
+  original design, not on sale yet", PRICE shows —, ADD TO BAG hidden):
+  Royal Blue Satin (default), Black Satin, Crimson Red Satin, Gold
+  Satin, Kente Print, White Snow Satin. One back plate + one macro
+  close-up generated per durag (12 gens, all from the verified royal
+  back plate so angle/composition never drift). The studio header reads
+  "DURAG STUDIO — Shown on the Three Kings fit · Digital Alchemy custom
+  concepts"; a bottom row of macro thumbs with names switches durags
+  (swing crossfade), tapping the worn durag (or the canvas) opens its
+  macro detail with prev/next cycling; Esc / FRONT VIEW swings back to
+  the front scene. Front plates keep the royal blue durag as the scene
+  default. Manifest gained headFocus + a durags[] array.
+  Phone fix found in verification: the portrait scene band cropped the
+  back plates into a sliver over an edge-sampled color field, so the
+  band window is now parameterized (renderer.bandWin, mirrored by
+  glideTo + canvasToImage) and the studio widens it while active
+  ([0.14, 0.62, 0.50, 0.92] vs the front [0.14, 0.49, 0.48, 0.82]).
+  Phone detail also hides the top control bar now (it ghosted through
+  the feathered panel).
+- CAMERA ARM: glides no longer slide straight. glideTo takes an arc
+  (perpendicular sway, sin(pi*t) so it eases in/out and is exactly 0 at
+  the landing — focus framing is untouched) plus an optional roll
+  (uCamRot in the shader). Default arc scales with travel distance
+  (subtle steadicam lean on hovers); the new swingTo (arc 0.13, roll
+  ~3 degrees) drives the front->back studio transition and durag
+  switches, so entering the studio feels like the camera swings around
+  behind his head. Timing stays easeInOutCubic, 800-1000ms.
+- Verified: npm run build clean; scripts/pass5.mjs + pass5b.mjs +
+  pass5c.mjs against the build served under the
+  /christmas-mannequin-showcase/ subpath — PASS5/5B/5C VERIFY OK, all
+  shots ready, 0 errors, at 1920x950, 1600x900 and 390x844. Visually
+  confirmed: v5-day-1920.png (clean durag front, DURAG thumb in the
+  row), v5-night-1920.png, v5-focus-shoes-1920.png (arc landing pixel-
+  faithful to pass 3/4), v5-focus-top-1920.png, v5-focus-head-1920.png,
+  v5-studio-royal-1920.png (back angle, knot + single tail, durag row),
+  v5-studio-kente-1920.png (Kente switch state), v5-duragdetail-
+  royal-1920.png (macro + concept panel, no bag button, no fake link),
+  v5-phone-day.png, v5-phone-studio.png, v5-phone-duragdetail.png.
