@@ -123,7 +123,7 @@ async function openDetail(item: Item) {
     renderer.texDetail = null; // zoom into the live plate stack instead
   }
   // Deep zoom: a smooth push into the item's exact body part, ending on it
-  // as the macro close-up fills the screen (Genevieve's detail move).
+  // as the macro close-up fills the screen.
   renderer.glideTo(focusPt(item.focus), item.closeup ? 2.4 : 2.9, 1000);
   renderer.zoomInDetail();
   $('dSlot').textContent = item.slot;

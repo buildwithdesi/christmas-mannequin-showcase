@@ -104,7 +104,7 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   scenes, not the base plate's half-blank frame); text uses shadows and stays readable.
 - Item names in the selector truncate past ~42 characters (full name in the tooltip and detail panel).
 
-## V2 upgrade pass — Dec 11, 2026 (readability, full body, dynamic camera, Genevieve layout)
+## V2 upgrade pass, Dec 11, 2026 (readability, full body, dynamic camera, showcase layout)
 
 ### 1. Text readability
 - Every text surface now sits on deep mahogany/espresso glass: wordmark, top controls,
@@ -112,7 +112,7 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   top-center fit name, bottom thumbnail row, and CLEAR ALL chip. Backing is a
   155deg mahogany gradient (88-92% opacity) with backdrop blur+saturate, a subtle
   gold border, and a soft shadow + top highlight for the glass-tablet feel.
-- Secondary text opacity raised (.62 -> .88). Detail view follows Genevieve's
+- Secondary text opacity raised (.62 -> .88). Detail view uses a
   feathered-panel move instead of a hard box (see layout below), with the wordmark
   and hint raised above the feather so nothing ghosts or washes out.
 
@@ -133,7 +133,7 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   2.9 plate-only, 1000ms) as the macro fades in full-screen. Esc/Return glides home.
 - All plates and close-ups preload after first paint; switches never wait or flash.
 
-### 4. Genevieve KARMELITA layout moves (from her showcase video)
+### 4. Showcase layout moves
 - Bottom-center thumbnail row is the primary item selector (close-up thumbs,
   slot captions, gold active state, hover glide, click = deep zoom). The
   right-side outfit/item list is kept.
@@ -197,7 +197,7 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
 - Detail clutter: the right OUTFIT/IN THIS FIT selector panel, the bottom
   thumbnail row, CLEAR ALL, and the bottom-left hint box all fade out in
   detail mode and restore on Return/Esc. Detail is now just the macro +
-  feathered panel, like Genevieve's.
+  feathered panel.
 - ADD TO BAG missing: the button sat below the specs/link block, low enough
   to fall out of view (and the hint box overlapped the panel's lower left).
   It is now the panel's PURCHASE button: moved directly under the product
@@ -237,7 +237,7 @@ crop pipeline later if ever needed). The TOP slot decides the outfit:
   the mannequin deep-zooms THAT part's item. Outfit swaps keep the
   glide-to-changed-part + settle, now at 2.0x. New ?focus=<slot>
   screenshot param parks the camera on one part for verification.
-- DECLUTTERED UI (Genevieve-minimal): wordmark panel tighter with a
+- DECLUTTERED UI (minimal): wordmark panel tighter with a
   smaller sub-line (studio wordmark default 28px -> 20px); selector
   panel max-width 320px -> 250px, type 14px -> 12.5px (items 11.5px),
   tighter rows; thumbnails 66px -> 54px; top bar buttons 11px with

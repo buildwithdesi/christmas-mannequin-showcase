@@ -31,9 +31,3 @@ Full 12-year December table: claqa.com/guides/1108/december-air-jordan-11-prices
 2. Men's Luxury African Beaded Necklace & Bracelet Set — $45.00 — etsy.com/market/men_african_jewelry
 3. Africa Map Outline Pendant — $44.00 (45% off listing) — etsy.com/market/african_necklace
 4. Ghana beads / Ankh pendant listings — from $42.46 — etsy.com/market/men_african_jewelry
-
-## Key status Dec 11, 2:13 PM CT — FIXED
-- Old Gemini key: Nano Banana 3 rate limit 0/day, Free Tier.
-- Desi replaced the key via the secure connector card. New key verified live: Nano Banana 3 generated swap 1 (We Dem Boys style sweater + Bred 11s + gold Adinkra pendant, 2.5 MB, 16:9) from the base mannequin in ~24 seconds. File: assets/mannequin-swap1-wedem-boys-bred.jpg
-- Note: NB3 regenerated the full scene wider instead of keeping the base image's blank right half. For the WebGL build, geometry locking still needs the crop pipeline from the original prompt.
-- TinyFish: wallet $7.76, search/fetch working, all product research above is live.
